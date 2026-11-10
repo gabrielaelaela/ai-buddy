@@ -5,12 +5,18 @@ import ChatInput from './ChatInput';
 import AgentStatus from './AgentStatus';
 import MessageList from './MessageList';
 
-function Chat({ messages, onSend, isWaiting  }) {
+function Chat({ messages, onSend, isWaiting, connectionStatus }) {
     const [input, setInput] = useState("");
 
     return (
         <div className="chat">
-            <header>AI Buddy</header>
+            <header>
+                AI Buddy
+            </header>
+
+            <div>
+                <span>Статус: {connectionStatus || "ожидание подключения..."}</span>
+            </div>
 
             <div className='chat-messages'>
                 <MessageList messages={messages} />

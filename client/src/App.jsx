@@ -1,72 +1,96 @@
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
 
 import Sidebar from "./components/sidebar/Sidebar";
 import Chat from "./components/chat/Chat";
 import Workspace from "./components/workspace/Workspace";
-import { sendMessage } from "./services/chat";
+import { WebSocketClient } from "./services/websocket";
 
 function App() {
-  const [messages, setMessages] = useState([]);
-  const [isWaiting, setWaiting] = useState(false);
+    const [messages, setMessages] = useState([]);
+    const [isWaiting, setWaiting] = useState(false);
+    const [connectionStatus, setConnectionStatus] = useState("disconnected");
 
-  async function sendHandler(message) {
-    const text = message.trim();
+    const socketRef = useRef(null);
 
-    if (!text || isWaiting) return;
+    useEffect(() => {
+        const client = new WebSocketClient();
+        socketRef.current = client;
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
-        text,
-        role: "user",
-      },
-    ]);
+        client.connect({
+            onMessage: (data) => {
+                if (data.type === "message") {
+                    setMessages((prev) => [
+                        ...prev,
+                        {
+                            id: crypto.randomUUID(),
+                            text: data.text,
+                            role: "assistant",
+                        },
+                    ]);
 
-    setWaiting(true);
+                    setWaiting(false);
+                }
 
-    try {
-      const reply = await sendMessage(text);
+                if (data.type === "error") {
+                    console.error(data.error);
+                    setWaiting(false);
+                }
+            },
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          text: reply,
-          role: "assistant",
-        },
-      ]);
-    } catch (error) {
-      console.error("Ошибка отправки сообщения:", error);
+            onStatusChange: (status) => {
+                console.log("Connection status:", status);
+                setConnectionStatus(status);
+            },
+        });
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          text: "Не удалось получить ответ от сервера. Попробуйте ещё раз.",
-          role: "assistant",
-        },
-      ]);
-    } finally {
-      setWaiting(false);
+        return () => {
+            client.close();
+            socketRef.current = null;
+        };
+    }, []);
+
+    function sendHandler(message) {
+        const text = message.trim();
+
+        if (!text || isWaiting) return;
+
+        const sent = socketRef.current?.send(text);
+
+        if (!sent) {
+            console.error("Нет подключения к серверу");
+            return;
+        }
+
+        setMessages((prev) => [
+            ...prev,
+            {
+                id: crypto.randomUUID(),
+                text,
+                role: "user",
+            },
+        ]);
+
+        setWaiting(true);
     }
-  }
 
-  return (
-    <div className="app">
-      <Sidebar />
+    return (
+        <div className="app">
+            <Sidebar />
 
-      <main className="app-main">
-        <Chat
-          messages={messages}
-          onSend={sendHandler}
-          isWaiting={isWaiting}
-        />
-        <Workspace />
-      </main>
-    </div>
-  );
+            <main className="app-main">
+                <Chat
+                    messages={messages}
+                    onSend={sendHandler}
+                    isWaiting={isWaiting}
+                    connectionStatus={connectionStatus}
+                />
+
+                <Workspace />
+            </main>
+        </div>
+    );
 }
 
 export default App;
