@@ -32,6 +32,8 @@ func main() {
 
 	router.POST("/chat", handlers.Chat)
 
+	router.GET("/ws", handlers.WebSocket)
+
 	if err := router.Run(":8000"); err != nil {
 		panic(err)
 	}
