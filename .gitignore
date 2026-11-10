@@ -2,9 +2,10 @@
 node_modules/
 dist/
 
-# Go
-server/bin/
-server/tmp/
+# Python
+server/.venv/
+server/**/__pycache__/
+server/**/*.pyc
 
 # Environment
 .env
