@@ -1,0 +1,17 @@
+.content-header {
+  height: 64px;
+  min-height: 64px;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+}
+
+.content-header h2 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 600;
+}
+
+.content-header p {
+    color: #84878a;
+    font-size: small;
+}

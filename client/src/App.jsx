@@ -2,7 +2,8 @@
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
 
-import Sidebar from "./components/sidebar/Sidebar";
+import Header from "./components/header/GlobalHeader";
+import ContentHeader from "./components/header/ContentHeader";
 import Chat from "./components/chat/Chat";
 import Workspace from "./components/workspace/Workspace";
 import { WebSocketClient } from "./services/websocket";
@@ -27,6 +28,7 @@ function App() {
               id: crypto.randomUUID(),
               text: data.text,
               role: "assistant",
+              createdAt: new Date().toISOString()
             },
           ]);
 
@@ -69,6 +71,7 @@ function App() {
         id: crypto.randomUUID(),
         text,
         role: "user",
+        createdAt: new Date().toISOString()
       },
     ]);
 
@@ -77,17 +80,22 @@ function App() {
 
   return (
     <div className="app">
-      <Sidebar />
-
+      <Header />
+      
       <main className="app-main">
-        <Chat
-          messages={messages}
-          onSend={sendHandler}
-          isWaiting={isWaiting}
-          connectionStatus={connectionStatus}
-        />
+        <ContentHeader />
 
-        <Workspace />
+        <div className="app-content">
+          <Workspace />
+
+          <Chat
+            messages={messages}
+            onSend={sendHandler}
+            isWaiting={isWaiting}
+            connectionStatus={connectionStatus}
+          />
+        </div>
+        
       </main>
     </div>
   );
