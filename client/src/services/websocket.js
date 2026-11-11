@@ -1,5 +1,7 @@
+const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+const host = window.location.hostname;
 
-const WS_URL = "ws://localhost:8000/ws";
+const WS_URL = new WebSocket(`${protocol}//${host}:8000/ws`);
 
 export class WebSocketClient {
   constructor() {
