@@ -1,8 +1,9 @@
+
 import "./Chat.css";
 
 function MessageList({ messages }) {
     return (
-        <div>
+        <div className="message-list">
             {messages.length === 0 ? (
                 <div>
                     <h2>Чем могу помочь?</h2>
@@ -14,8 +15,24 @@ function MessageList({ messages }) {
                         key={message.id}
                         className={`message message-${message.role}`}
                     >
-                        <div className="message-content">
-                            {message.text}
+                        {message.role === "assistant" && (
+                            <div className="message-avatar">
+                                🤖
+                            </div>
+                        )}
+                        <div className="message-body">
+                            <div className="message-content">
+                                {message.text}
+                            </div>
+
+                            <div className="message-time">
+                                {message.createdAt
+                                    ? new Date(message.createdAt).toLocaleTimeString("ru-RU", {
+                                        hour: "2-digit",
+                                        minute: "2-digit"
+                                    })
+                                    : ""}
+                            </div>
                         </div>
                     </div>
                 ))

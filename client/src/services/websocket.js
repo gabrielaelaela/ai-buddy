@@ -1,7 +1,8 @@
+
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 const host = window.location.hostname;
 
-const WS_URL = new WebSocket(`${protocol}//${host}:8000/ws`);
+const WS_URL = `${protocol}//${host}:8000/ws`;
 
 export class WebSocketClient {
   constructor() {
@@ -14,14 +15,21 @@ export class WebSocketClient {
     this.onMessage = onMessage;
     this.onStatusChange = onStatusChange;
 
-    this.socket = new WebSocket(WS_URL);
+    this.onStatusChange?.("connecting");
 
-    this.socket.onopen = () => {
+    const socket = new WebSocket(WS_URL);
+    this.socket = socket;
+
+    socket.onopen = () => {
+      if (this.socket !== socket) return;
+
       console.log("WebSocket connected");
       this.onStatusChange?.("connected");
     };
 
-    this.socket.onmessage = (event) => {
+    socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
+
       try {
         const data = JSON.parse(event.data);
         this.onMessage?.(data);
@@ -30,12 +38,17 @@ export class WebSocketClient {
       }
     };
 
-    this.socket.onclose = () => {
+    socket.onclose = () => {
+      if (this.socket !== socket) return;
+
       console.log("WebSocket disconnected");
       this.onStatusChange?.("disconnected");
+      this.socket = null;
     };
 
-    this.socket.onerror = (error) => {
+    socket.onerror = (error) => {
+      if (this.socket !== socket) return;
+
       console.error("WebSocket error:", error);
       this.onStatusChange?.("error");
     };
@@ -56,7 +69,11 @@ export class WebSocketClient {
   }
 
   close() {
-    this.socket?.close();
+    const socket = this.socket;
     this.socket = null;
+
+    if (socket) {
+      socket.close();
+    }
   }
 }

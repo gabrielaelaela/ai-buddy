@@ -10,12 +10,24 @@ function Chat({ messages, onSend, isWaiting, connectionStatus }) {
 
     return (
         <div className="chat">
-            <header>
-                AI Buddy
-            </header>
+            <div className="chat-header">
+                <div className="chat-header-img">
+                    🤖
+                </div>
+                <div>
+                    <h3>AI-buddy</h3>
+                    <div className={`connection-status ${connectionStatus}`}>
+                        <span className="status-indicator"></span>
 
-            <div>
-                <span>Статус: {connectionStatus || "ожидание подключения..."}</span>
+                        <span className="status-text">
+                        {connectionStatus === "connected" && "На связи"}
+                        {connectionStatus === "disconnected" && "Нет подключения"}
+                        {connectionStatus === "error" && "Ошибка подключения"}
+                        {connectionStatus === "connecting" && "Подключение..."}
+                        </span>
+                    </div>
+                </div>
+                
             </div>
 
             <div className='chat-messages'>
