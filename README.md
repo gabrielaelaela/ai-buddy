@@ -19,30 +19,6 @@ AI Buddy — веб-приложение с интерфейсом AI-ассис
 - Docker
 - Docker Compose
 
-## Структура проекта
-
-```text
-ai-buddy/
-├── client/                 # Frontend
-│   ├── src/
-│   │   ├── components/     # Компоненты интерфейса
-│   │   ├── services/       # WebSocket-клиент
-│   │   └── ...
-│   ├── Dockerfile
-│   └── package.json
-│
-├── server/                 # Backend
-│   ├── src/
-│   │   ├── handlers/
-│   │   │   ├── chat.py
-│   │   │   └── websocket.py
-│   │   └── main.py
-│   ├── requirements.txt
-│   └── Dockerfile
-│
-└── docker-compose.yml
-```
-
 ## Запуск проекта
 
 ### Требования
@@ -214,18 +190,4 @@ ws://localhost:8000/ws
   "type": "error",
   "error": "Message cannot be empty"
 }
-```
-
-## Разработка
-
-При запуске через Docker Compose используются режимы разработки:
-
-- Vite автоматически обновляет frontend при изменении исходного кода.
-- Uvicorn перезапускает backend при изменении Python-файлов.
-- Исходный код подключён к контейнерам через volumes.
-
-Для пересборки контейнеров после изменения зависимостей или Dockerfile:
-
-```bash
-docker compose up --build
 ```
