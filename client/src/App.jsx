@@ -24,10 +24,7 @@ function App() {
     client.connect({
       onMessage: (data) => {
         if (data.type === "history") {
-          // Показываем историю из БД и разрешаем отправку новых сообщений
-          // Один профиль из БД используется в шапке и приветствии
           setEmployee(data.user);
-          // Приветствие теперь тоже приходит как сохранённое сообщение из БД
           setMessages(data.messages);
           setConnectionStatus("connected");
           return;
@@ -38,6 +35,7 @@ function App() {
             {
               id: crypto.randomUUID(),
               text: data.text,
+              sources: data.sources || [],
               role: "assistant",
               createdAt: new Date().toISOString()
             },

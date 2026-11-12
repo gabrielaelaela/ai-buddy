@@ -66,7 +66,7 @@ async def websocket_chat(websocket: WebSocket):
 
             # Сохраняем сообщение и ответ одной транзакцией
             try:
-                reply = await reply_to_message(text)
+                result = await reply_to_message(text)
             except ChatUserNotFoundError:
                 await websocket.send_json({"type": "error", "error": "Demo user not found"})
                 continue
@@ -75,10 +75,11 @@ async def websocket_chat(websocket: WebSocket):
                 await websocket.send_json({"type": "error", "error": "Could not save messages"})
                 continue
 
-            # Отправляем ответ frontend
+            # Отправляем ответ и источники frontend
             await websocket.send_json({
                 "type": "message",
-                "text": reply
+                "text": result["answer"],
+                "sources": result["sources"]
             })
 
     except WebSocketDisconnect:

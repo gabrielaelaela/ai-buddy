@@ -1,0 +1,119 @@
+[
+  {
+    "source_id": "playbook_readme",
+    "title": "AvitoTech Playbook — README",
+    "url": "https://github.com/avito-tech/playbook/blob/master/readme.md",
+    "repository": "avito-tech/playbook",
+    "type": "github_markdown",
+    "status": "readable_public",
+    "scope": "overview",
+    "notes": "Описывает назначение Playbook и перечисляет тематические разделы: культура, развитие, процессы и стандарты, разработка, профили ролей.",
+    "limitations": "Это справочник команды разработки, а не персональная инструкция конкретной команде или стажёру."
+  },
+  {
+    "source_id": "playbook_mission_values",
+    "title": "Миссия и ценности",
+    "url": "https://github.com/avito-tech/playbook/blob/master/mission-and-values.md",
+    "repository": "avito-tech/playbook",
+    "type": "github_markdown",
+    "status": "readable_public",
+    "scope": "culture",
+    "notes": "Публично описаны миссия и пять ценностей: ориентация на потребности пользователей; быстрые аргументированные решения; упрощение; совместная работа; фокус на результате."
+  },
+  {
+    "source_id": "playbook_development_principles",
+    "title": "Принципы разработки",
+    "url": "https://github.com/avito-tech/playbook/blob/master/development-principles.md",
+    "repository": "avito-tech/playbook",
+    "type": "github_markdown",
+    "status": "readable_public",
+    "scope": "engineering_practices",
+    "notes": "Среди прочего описывает важность документации интерфейсов, особенностей работы систем и нефункциональных требований, а также подходы к работе с данными."
+  },
+  {
+    "source_id": "playbook_processes_standards",
+    "title": "Процессы и стандарты",
+    "url": "https://github.com/avito-tech/playbook/blob/master/processes-and-standards.md",
+    "repository": "avito-tech/playbook",
+    "type": "github_markdown",
+    "status": "partially_readable_public",
+    "scope": "team_processes",
+    "notes": "В доступном фрагменте описаны направления работы с процессами разработки, Scrum, MVP, backlog, roadmap, документацией, гайдами и сообществом разработчиков.",
+    "limitations": "Нужна повторная полная выгрузка Markdown из репозитория перед production-индексацией."
+  },
+  {
+    "source_id": "playbook_goal_setting",
+    "title": "Целеполагание по OKR и Performance Management",
+    "url": "https://github.com/avito-tech/playbook/blob/master/goal-setting.md",
+    "repository": "avito-tech/playbook",
+    "type": "github_markdown",
+    "status": "readable_public",
+    "scope": "goals_and_feedback",
+    "notes": "Описывает OKR на уровне юнитов, performance management, полугодовой Performance Review, self-review, сбор обратной связи и встречу с менеджером.",
+    "limitations": "Процессы и названия внутренних инструментов могут меняться; не использовать как гарантию актуального процесса для стажёра."
+  },
+  {
+    "source_id": "playbook_training_development",
+    "title": "Обучение и развитие",
+    "url": "https://github.com/avito-tech/playbook/blob/master/training-and-development.md",
+    "repository": "avito-tech/playbook",
+    "type": "github_markdown",
+    "status": "readable_public",
+    "scope": "learning_and_development",
+    "notes": "Описывает публично заявленные форматы обучения и развития: митапы, хакатоны, тренинги по hard/soft skills и библиотеку.",
+    "limitations": "Часть описания может быть исторической; не обещать стажёру доступность конкретного курса, бюджета или активности без подтверждения."
+  },
+  {
+    "source_id": "playbook_structure",
+    "title": "Структура и роли",
+    "url": "https://github.com/avito-tech/playbook/blob/master/structure.md",
+    "repository": "avito-tech/playbook",
+    "type": "github_markdown",
+    "status": "partially_readable_public",
+    "scope": "team_roles",
+    "notes": "Доступный фрагмент описывает управленческие роли, коммуникацию между командами и роль руководителя как наставника и организатора работы.",
+    "limitations": "Не использовать для определения конкретного руководителя/бадди пользователя."
+  },
+  {
+    "source_id": "playbook_developer_profile",
+    "title": "Профили инженеров",
+    "url": "https://github.com/avito-tech/playbook/blob/master/developer-profile.md",
+    "repository": "avito-tech/playbook",
+    "type": "github_markdown",
+    "status": "readable_public",
+    "scope": "role_expectations",
+    "notes": "Описывает инженерные карьерные уровни и назначение профилей для оценки и развития специалистов.",
+    "limitations": "Это не индивидуальные ожидания от стажёра; конкретные цели задаются руководителем."
+  },
+  {
+    "source_id": "internship_readme",
+    "title": "AvitoTech Internship — README",
+    "url": "https://github.com/avito-tech/tech-internship/blob/main/README.md",
+    "repository": "avito-tech/tech-internship",
+    "type": "github_markdown",
+    "status": "readable_public",
+    "scope": "internship_candidate_information",
+    "notes": "Репозиторий позиционируется как материалы для кандидатов на стажировки AvitoTech. README упоминает программы для разработчиков, Data Scientists и аналитиков, а также тестовые задания и разборы.",
+    "limitations": "В основном относится к этапу отбора кандидатов, а не к адаптации уже принятого стажёра."
+  },
+  {
+    "source_id": "internship_repo_tree",
+    "title": "Структура репозитория Tech Internship",
+    "url": "https://github.com/avito-tech/tech-internship",
+    "repository": "avito-tech/tech-internship",
+    "type": "github_repository",
+    "status": "readable_public",
+    "scope": "internship_candidate_information",
+    "notes": "В корне видны README.md, Backend Bootcamp и Tech Internships. Внутри Tech Internships есть задания и разборы для прошлых наборов; репозиторий активно меняется.",
+    "limitations": "Не все файлы и вложенные материалы были извлечены в этой итерации; необходима полная выгрузка репозитория."
+  },
+  {
+  "source_id": "internship_checklist",
+  "title": "Чек-лист стажёра",
+  "url": null,
+  "type": "xlsx",
+  "status": "internal",
+  "scope": "internship_onboarding",
+  "notes": "Внутренний чек-лист адаптации стажёров. Содержит задачи по неделям и месяцам, разделённые по направлениям и ролям."
+}
+]

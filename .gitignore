@@ -19,3 +19,6 @@ server/**/*.pyc
 # OS
 .DS_Store
 Thumbs.db
+
+
+chroma_db/

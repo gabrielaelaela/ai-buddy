@@ -23,7 +23,12 @@ function Workspace() {
                 setLoading(false);
             })
             .catch((err) => {
-                if (err.name === "AbortError") return;
+                if (err.name === "AbortError") {
+                    console.log("Запрос чек-листов отменён");
+                    return;
+                }
+
+                console.error("Ошибка загрузки чек-листов:", err);
                 setError(err.message);
                 setSelected(backendChecklist.id);
                 setLoading(false);
