@@ -9,6 +9,7 @@ from src.seed_users import seed_demo_users
 
 from src.handlers.http import router as http_router
 from src.handlers.websocket import router as websocket_router
+from src.handlers.checklists import router as checklists_router
 
 
 @asynccontextmanager
@@ -52,3 +53,6 @@ app.include_router(http_router)
 
 # Подключаем WebSocket-маршрут
 app.include_router(websocket_router)
+
+# Загружаем чек-листы и сохраняем прогресс через HTTP
+app.include_router(checklists_router)

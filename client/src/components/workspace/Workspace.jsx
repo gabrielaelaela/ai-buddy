@@ -1,171 +1,82 @@
-
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./Workspace.css";
 import CardHeader from "./CardHeader";
 import Checklist from "./Checklist";
-
-const initialChecklists = {
-    organizational: {
-        title: "Организационный",
-        icon: "./icons/calendar.svg",
-        percent: 43,
-        completed: 3,
-        total: 7,
-        steps: [
-            {
-                title: "Организационные моменты",
-                status: "completed",
-                deadline: "1 неделя",
-            },
-            {
-                title: "Запроси у куратора методичку",
-                status: "completed",
-                deadline: "1 неделя",
-            },
-            {
-                title: "Познакомься с командой",
-                status: "completed",
-                deadline: "1 неделя",
-            },
-            {
-                title: "Работа с наставником",
-                status: "current",
-                deadline: "1 неделя",
-            },
-            {
-                title: "Запроси доступ в пространство команды",
-                status: "upcoming",
-                deadline: "1 неделя",
-            },
-            {
-                title: "Запроси инструмент для отслеживания прогресса",
-                status: "upcoming",
-                deadline: "2 неделя",
-            },
-            {
-                title: "Изучи документы и мануалы команды",
-                status: "upcoming",
-                deadline: "2 неделя",
-            },
-        ],
-    },
-
-    technical: {
-        title: "Backend",
-        icon: "./icons/backend.svg",
-        percent: 33,
-        completed: 2,
-        total: 6,
-        steps: [
-            {
-                title: "Подготовка окружения",
-                status: "completed",
-                deadline: "1 неделя",
-            },
-            {
-                title: "Настройка Backend",
-                status: "completed",
-            },
-            {
-                title: "Разработка API",
-                status: "current",
-                deadline: "1 неделя",
-            },
-            {
-                title: "Интеграция с Frontend",
-                status: "upcoming",
-                deadline: "1 неделя",
-            },
-            {
-                title: "Тестирование",
-                status: "upcoming",
-                deadline: "1 неделя",
-            },
-            {
-                title: "Подготовка к запуску",
-                status: "upcoming",
-                deadline: "1 неделя",
-            },
-        ],
-    },
-};
+import { backendChecklist } from "./backendChecklist";
+import { getChecklists, setStepCompleted } from "../../services/checklists";
 
 function Workspace() {
-    const [selected, setSelected] = useState("organizational");
-    const [checklists, setChecklists] = useState(initialChecklists);
+    const [selected, setSelected] = useState(null);
+    const [checklists, setChecklists] = useState([backendChecklist]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [saving, setSaving] = useState(false);
+    const savingRef = useRef(false);
 
-    const checklist = checklists[selected];
+    useEffect(() => {
+        const controller = new AbortController();
+        // Загружаем назначенные пользователю чек-листы из PostgreSQL
+        getChecklists(controller.signal)
+            .then((items) => {
+                setChecklists([...items, backendChecklist]);
+                setSelected(items[0]?.id ?? backendChecklist.id);
+                setLoading(false);
+            })
+            .catch((err) => {
+                if (err.name === "AbortError") return;
+                setError(err.message);
+                setSelected(backendChecklist.id);
+                setLoading(false);
+            });
+        return () => controller.abort();
+    }, []);
 
-    const isStepCompleted = (index) => {
-        return checklists[selected].steps[index].status === "completed";
-    };
+    const checklist = checklists.find((item) => item.id === selected);
+    const isStepCompleted = (index) => checklist.steps[index].status === "completed";
 
-    const toggleCompleted = (index) => {
-        setChecklists((prev) => {
-            const currentChecklist = prev[selected];
-            const updatedSteps = currentChecklist.steps.map((step) => ({
-                ...step,
+    async function toggleCompleted(index) {
+        if (savingRef.current) return;
+        savingRef.current = true;
+        setSaving(true);
+        setError("");
+        const checklistId = checklist.id;
+        const step = checklist.steps[index];
+        try {
+            // Показываем новую отметку только после успешного сохранения в БД
+            const completedNext = step.status !== "completed";
+            // Статический Backend пока меняем локально, остальные шаги сохраняем в БД
+            const updated = checklistId === backendChecklist.id
+                ? { status: completedNext ? "completed" : "not_started" }
+                : await setStepCompleted(step.id, completedNext);
+            setChecklists((items) => items.map((item) => {
+                if (item.id !== checklistId) return item;
+                const steps = item.steps.map((entry) => entry.id === step.id
+                    ? { ...entry, status: updated.status } : entry);
+                const completed = steps.filter((entry) => entry.status === "completed").length;
+                return { ...item, steps, completed, percent: Math.round(completed / steps.length * 100) };
             }));
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
+        }
+    }
 
-            const isCompleted = updatedSteps[index].status === "completed";
-
-            if (isCompleted) {
-                // Снимаем флаг: этот шаг становится текущим
-                updatedSteps.forEach((step) => {
-                    if (step.status === "current") {
-                        step.status = "upcoming";
-                    }
-                });
-
-                updatedSteps[index].status = "current";
-
-            } else {
-                // Ставим флаг: шаг становится выполненным
-                const wasCurrent = updatedSteps[index].status === "current";
-
-                updatedSteps[index].status = "completed";
-
-                // Если завершили текущий шаг, назначаем следующий
-                if (wasCurrent) {
-                    const nextIndex = updatedSteps.findIndex(
-                        (step) => step.status === "upcoming"
-                    );
-
-                    if (nextIndex !== -1) {
-                        updatedSteps[nextIndex].status = "current";
-                    }
-                }
-            }
-
-            return {
-                ...prev,
-                [selected]: {
-                    ...currentChecklist,
-                    steps: updatedSteps,
-                },
-            };
-        });
-    };
     return (
         <div className="workspace">
             <h3>Мои чек-листы</h3>
-
+            {loading && <p role="status">Загрузка чек-листов…</p>}
+            {error && <p role="alert">{error}</p>}
+            {!loading && !error && checklists.length === 0 && <p>Чек-листы пока не назначены</p>}
             <div className="workspace-menu">
-
-                {Object.entries(checklists).map(([key, checklist]) => (
-                    <CardHeader
-                        key={key}
-                        nameid={key}
-                        checklist={checklist}
-                        onClick={setSelected}
-                        selected={selected}
-                    />
+                {checklists.map((item) => (
+                    <CardHeader key={item.id} nameid={item.id} checklist={item}
+                        onClick={setSelected} selected={selected} />
                 ))}
-                
             </div>
-
-            {/* Список шагов выбранного чек-листа */}
-            <Checklist checklist={checklist} isStepCompleted={isStepCompleted} toggleCompleted={toggleCompleted} />
+            {checklist && <Checklist checklist={checklist} isStepCompleted={isStepCompleted}
+                toggleCompleted={toggleCompleted} saving={saving} />}
         </div>
     );
 }

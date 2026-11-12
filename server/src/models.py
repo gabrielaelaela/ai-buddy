@@ -101,7 +101,7 @@ class UserStepProgress(Base):
     __tablename__ = "user_step_progress"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('not_started', 'in_progress', 'completed')",
+            "status IN ('not_started', 'completed')",
             name="ck_user_step_progress_status",
         ),
         CheckConstraint(

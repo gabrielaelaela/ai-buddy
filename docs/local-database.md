@@ -33,6 +33,25 @@ docker compose exec db psql -U ai_buddy -d ai_buddy
 
 ## Подключение из Python
 
+Чек-листы интерфейс получает через `GET /checklists`: возвращаются только
+назначенные тестовому пользователю `user_id=1` чек-листы, их шаги и прогресс.
+Отсутствие записи прогресса означает `not_started`. Отметка шага отправляется
+через `PATCH /checklists/steps/{step_id}` с JSON `{"completed": true}` или
+`{"completed": false}`. Сервер проверяет назначение чек-листа перед записью.
+Процент выполнения рассчитывается по числу завершённых шагов.
+После миграции `0002` допустимы только `not_started` и `completed`.
+Прежний `in_progress` преобразуется в `not_started`. Текущий шаг интерфейс
+определяет как первый невыполненный; отдельного статуса для него больше нет.
+
+Демонстрационный организационный чек-лист можно загрузить отдельно:
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+Get-Content server/data/organizational_checklist.sql -Raw -Encoding UTF8 | docker compose exec -T db psql -U ai_buddy -d ai_buddy -v ON_ERROR_STOP=1
+```
+
+Выполняйте после импорта пользователей. Этот SQL не запускается автоматически.
+
 При каждом старте backend импортирует вымышленные профили из
 `server/data/users.json`. Сначала создаются или обновляются пользователи по
 `user_id`, затем назначаются buddy и руководители. Импорт выполняется одной
