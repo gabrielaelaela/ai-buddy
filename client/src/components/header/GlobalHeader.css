@@ -32,3 +32,41 @@
   font-weight: 300;
   margin: 0 4px;
 }
+
+.header-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: 60px;
+}
+
+.profile-avatar {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 50%;
+  background: #EAF6FF;
+  color: #0969da;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.profile-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #14161A;
+}
+
+.profile-role {
+  font-size: 12px;
+  color: #777;
+}

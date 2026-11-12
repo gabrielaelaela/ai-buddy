@@ -1,0 +1,100 @@
+import "./Workspace.css";
+
+function Checklist({ checklist, isStepCompleted, toggleCompleted  }) {
+    const allCompleted = checklist.steps.every(
+        (step) => step.status === "completed"
+    );
+
+    const currentStepIndex = checklist.steps.findIndex(
+        (step) => step.status === "current"
+    );
+
+    const activeStepIndex = currentStepIndex !== -1
+        ? currentStepIndex
+        : checklist.steps.findIndex((step) => step.status !== "completed");
+
+    return (
+        <div className="checklist">
+
+                <div className="checklist-header">
+                    <div className="checklist-title">
+                        <img src={checklist.icon} />
+                        <h3>{checklist.title}</h3>
+                    </div>
+                </div>
+
+                <div className="checklist-items">
+
+                    <div className="current-step">
+                        <span className="current-step-indicator">
+                            <span>
+                                <span></span>
+                            </span>
+                        </span>
+
+                        <span className="step-title">
+                            {allCompleted ? (
+                                <div>Все шаги выполнены</div>
+                            ) : (
+                                <div>
+                                    Текущий шаг: {activeStepIndex !== -1 && checklist.steps[activeStepIndex] && (
+                                        <>
+                                            {activeStepIndex + 1}. {checklist.steps[activeStepIndex].title}
+                                        </>
+                                    )}
+                                </div>
+                            )}
+                        </span>
+
+                        {!allCompleted && checklist.steps[activeStepIndex].deadline && (
+                            <span className="step-deadline current-step-deadline">
+                                {checklist.steps[activeStepIndex].deadline}
+                            </span>
+                        )}
+                        
+                    </div>
+
+
+                    {checklist.steps.map((step, index) => {
+                        return (
+                            <div
+                                className="checklist-step"
+                                key={index}
+                            >
+                                <div className="checklist-step-header">
+                                    <div className="checklist-step-info">
+                                        <span
+                                            className={`step-indicator ${
+                                                isStepCompleted(index)
+                                                    ? "step-completed"
+                                                    : "step-upcoming"
+                                            }`}
+                                            onClick={() => toggleCompleted(index)}
+                                        >
+                                            {isStepCompleted(index) && (
+                                                <span className="step-check">✓</span>
+                                            )}
+                                        </span>
+
+                                        <span className="step-title">
+                                            {step.title}
+                                        </span>
+                                    </div>
+
+                                    <div className="checklist-step-right">
+                                        {step.deadline && (
+                                            <span className="step-deadline">
+                                                {step.deadline}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+    )
+}
+
+export default Checklist;
