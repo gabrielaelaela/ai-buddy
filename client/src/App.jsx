@@ -9,7 +9,15 @@ import Workspace from "./components/workspace/Workspace";
 import { WebSocketClient } from "./services/websocket";
 
 function App() {
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(() => [
+    {
+      id: "welcome",
+      text: "Привет, Анна! Добро пожаловать в команду Платформы! \n\nТы — стажёр backend-разработки. \n\nТвоя команда: Платформа. \nТвой бадди: Мария. \nТвой руководитель: Алексей. \n\nЯ помогу пройти чек-листы, разобраться в инструментах и найти нужные инструкции.",
+      role: "assistant",
+      createdAt: new Date().toISOString()
+    }
+  ]);
+
   const [isWaiting, setWaiting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState("disconnected");
 
