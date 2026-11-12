@@ -141,6 +141,9 @@
   background: #f0f0f0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+
+  font-size: 14px;
+  line-height: 1.6; 
 }
 
 .message-user .message-content {
