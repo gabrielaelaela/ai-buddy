@@ -30,7 +30,16 @@ function App() {
     client.connect({
       onMessage: (data) => {
         if (data.type === "history") {
-          setMessages(data.messages);
+          setMessages((prev) => {
+            const existingIds = new Set(prev.map((msg) => msg.id));
+
+            const newMessages = data.messages.filter(
+              (msg) => !existingIds.has(msg.id)
+            );
+
+            return [...prev, ...newMessages];
+          });
+
           setConnectionStatus("connected");
           return;
         }

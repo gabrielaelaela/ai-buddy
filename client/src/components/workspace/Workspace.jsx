@@ -65,6 +65,7 @@ const initialChecklists = {
             {
                 title: "Настройка Backend",
                 status: "completed",
+                deadline: "1 неделя",
             },
             {
                 title: "Разработка API",
