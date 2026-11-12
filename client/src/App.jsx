@@ -9,14 +9,8 @@ import Workspace from "./components/workspace/Workspace";
 import { WebSocketClient } from "./services/websocket";
 
 function App() {
-  const [messages, setMessages] = useState(() => [
-    {
-      id: "welcome",
-      text: "Привет, Анна! Добро пожаловать в команду Платформы! \n\nТы — стажёр backend-разработки. \n\nТвоя команда: Платформа. \nТвой бадди: Мария. \nТвой руководитель: Алексей. \n\nЯ помогу пройти чек-листы, разобраться в инструментах и найти нужные инструкции.",
-      role: "assistant",
-      createdAt: new Date().toISOString()
-    }
-  ]);
+  const [messages, setMessages] = useState([]);
+  const [employee, setEmployee] = useState(null);
 
   const [isWaiting, setWaiting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState("disconnected");
@@ -31,6 +25,9 @@ function App() {
       onMessage: (data) => {
         if (data.type === "history") {
           // Показываем историю из БД и разрешаем отправку новых сообщений
+          // Один профиль из БД используется в шапке и приветствии
+          setEmployee(data.user);
+          // Приветствие теперь тоже приходит как сохранённое сообщение из БД
           setMessages(data.messages);
           setConnectionStatus("connected");
           return;
@@ -95,10 +92,10 @@ function App() {
 
   return (
     <div className="app">
-      <Header />
+      <Header employee={employee} />
       
       <main className="app-main">
-        <ContentHeader />
+        <ContentHeader employee={employee} />
 
         <div className="app-content">
           <Workspace />

@@ -1,6 +1,9 @@
 """Generate a demo reply and atomically persist both chat messages."""
 
+from sqlalchemy import select
+
 from src.database import session_factory
+from src.models import User
 from src.repositories.messages import create_message, get_user_messages
 from src.repositories.users import get_user_by_id
 
@@ -12,14 +15,47 @@ class ChatUserNotFoundError(Exception):
     pass
 
 
+async def get_chat_user() -> dict:
+    # Получаем имя текущего тестового пользователя для шапки сайта
+    async with session_factory() as session:
+        user = await get_user_by_id(session, user_id=DEMO_USER_ID)
+        if user is None:
+            raise ChatUserNotFoundError("Demo user not found")
+        return {"user_id": str(user.user_id), "name": user.name}
+
+
 async def get_chat_history() -> list[dict]:
     """Return demo history in the format consumed by the chat UI."""
-    async with session_factory() as session:
-        # Проверяем, что тестовый пользователь загружен в БД
-        if await get_user_by_id(session, user_id=DEMO_USER_ID) is None:
+    async with session_factory.begin() as session:
+        # Блокируем профиль до конца транзакции, чтобы вкладки не создали дубликаты
+        user = await session.scalar(
+            select(User).where(User.user_id == DEMO_USER_ID).with_for_update()
+        )
+        if user is None:
             raise ChatUserNotFoundError("Demo user not found")
         # Для MVP получаем всю историю от старых сообщений к новым
         messages = await get_user_messages(session, user_id=DEMO_USER_ID, limit=None)
+        # Первое приветствие сохраняем только для пустой переписки
+        if not messages:
+            first_name = user.name.strip().split()[0]
+            # Получаем имена buddy и руководителя по ссылкам из профиля
+            buddy = await get_user_by_id(session, user_id=user.buddy_id) if user.buddy_id is not None else None
+            lead = await get_user_by_id(session, user_id=user.lead_id) if user.lead_id is not None else None
+            welcome = await create_message(
+                session,
+                user_id=DEMO_USER_ID,
+                content=(
+                    f"Привет, {first_name}! Добро пожаловать в команду!\n\n"
+                    f"Твоя команда: {user.team or 'Пока не назначена'}.\n"
+                    f"Твоя должность: {user.position}.\n"
+                    f"Твой бадди: {buddy.name if buddy else 'Пока не назначен'}.\n"
+                    f"Твой руководитель: {lead.name if lead else 'Пока не назначен'}.\n\n"
+                    "Я помогу пройти чек-листы, "
+                    "разобраться в инструментах и найти нужные инструкции."
+                ),
+                role="assistant",
+            )
+            messages = [welcome]
         # Преобразуем записи БД в формат сообщений frontend
         return [
             {
@@ -42,7 +78,11 @@ async def reply_to_message(content: str) -> str:
     reply = f"Я получил твоё сообщение: {content}"
     # При успехе фиксируем обе записи, при ошибке откатываем транзакцию
     async with session_factory.begin() as session:
-        if await get_user_by_id(session, user_id=DEMO_USER_ID) is None:
+        # Используем ту же блокировку, чтобы запись не обогнала создание приветствия
+        user = await session.scalar(
+            select(User).where(User.user_id == DEMO_USER_ID).with_for_update()
+        )
+        if user is None:
             raise ChatUserNotFoundError("Demo user not found")
         # Записываем сообщение пользователя
         await create_message(

@@ -10,11 +10,7 @@ function getInitials(fullName) {
     .join("");
 }
 
-function Header() {
-  const employee = {
-    name: "Анна К.",
-    role: "Стажёр",
-  };
+function Header({ employee }) {
 
   return (
     <header className="header">
@@ -27,15 +23,15 @@ function Header() {
 
       <div className="header-profile">
         <div className="profile-avatar">
-          {getInitials(employee.name)}
+          {employee ? getInitials(employee.name) : "…"}
         </div>
 
         <div className="profile-info">
           <span className="profile-name">
-            {employee.name}
+            {employee?.name ?? "Загрузка профиля…"}
           </span>
           <span className="profile-role">
-            {employee.role}
+            Стажёр
           </span>
         </div>
       </div>
