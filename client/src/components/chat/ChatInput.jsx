@@ -44,7 +44,9 @@ function ChatInput({ input, setInput, onSend, isWaiting }) {
     return (
         <div>
             <form className="chat-input-area" onSubmit={sendHandler}>
-                <button id="file-button" type="button">file</button>
+                <button id="file-button" type="button">
+                    <img src="paperclip.svg" />
+                </button>
 
                 <textarea
                     ref={textareaRef}
@@ -65,7 +67,7 @@ function ChatInput({ input, setInput, onSend, isWaiting }) {
                     type="submit"
                     disabled={!input.trim() || isWaiting}
                 >
-                    send
+                    <img src="send-button.svg" alt="Отправить" />
                 </button>
             </form>
         </div>

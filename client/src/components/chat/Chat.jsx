@@ -12,7 +12,9 @@ function Chat({ messages, onSend, isWaiting, connectionStatus }) {
         <div className="chat">
             <div className="chat-header">
                 <div className="chat-header-img">
-                    🤖
+                    <img 
+                        src='bot-icon.svg'
+                    />
                 </div>
                 <div>
                     <h3>AI-buddy</h3>
