@@ -1,17 +1,12 @@
 import "./Workspace.css";
 
-function Checklist({ checklist, isStepCompleted, toggleCompleted  }) {
+function Checklist({ checklist, isStepCompleted, toggleCompleted, saving }) {
     const allCompleted = checklist.steps.every(
         (step) => step.status === "completed"
     );
 
-    const currentStepIndex = checklist.steps.findIndex(
-        (step) => step.status === "current"
-    );
-
-    const activeStepIndex = currentStepIndex !== -1
-        ? currentStepIndex
-        : checklist.steps.findIndex((step) => step.status !== "completed");
+    // Текущим показываем первый невыполненный шаг без отдельного статуса в БД
+    const activeStepIndex = checklist.steps.findIndex((step) => step.status !== "completed");
 
     return (
         <div className="checklist">
@@ -59,7 +54,7 @@ function Checklist({ checklist, isStepCompleted, toggleCompleted  }) {
                         return (
                             <div
                                 className="checklist-step"
-                                key={index}
+                                key={step.id}
                             >
                                 <div className="checklist-step-header">
                                     <div className="checklist-step-info">
@@ -69,7 +64,18 @@ function Checklist({ checklist, isStepCompleted, toggleCompleted  }) {
                                                     ? "step-completed"
                                                     : "step-upcoming"
                                             }`}
-                                            onClick={() => toggleCompleted(index)}
+                                            role="checkbox"
+                                            tabIndex={saving ? -1 : 0}
+                                            aria-checked={isStepCompleted(index)}
+                                            aria-label={step.title}
+                                            aria-disabled={saving}
+                                            onClick={() => !saving && toggleCompleted(index)}
+                                            onKeyDown={(event) => {
+                                                if (event.key === " " || event.key === "Enter") {
+                                                    event.preventDefault();
+                                                    if (!saving) toggleCompleted(index);
+                                                }
+                                            }}
                                         >
                                             {isStepCompleted(index) && (
                                                 <span className="step-check">✓</span>

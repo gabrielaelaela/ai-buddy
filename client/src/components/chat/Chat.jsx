@@ -2,11 +2,17 @@ import { useState, useEffect, useRef } from 'react';
 
 import "./Chat.css";
 import ChatInput from './ChatInput';
-import AgentStatus from './AgentStatus';
 import MessageList from './MessageList';
 
 function Chat({ messages, onSend, isWaiting, connectionStatus }) {
     const [input, setInput] = useState("");
+    const messagesRef = useRef(null);
+
+    useEffect(() => {
+        // После загрузки истории или нового сообщения показываем конец переписки
+        const container = messagesRef.current;
+        if (container) container.scrollTop = container.scrollHeight;
+    }, [messages]);
 
     return (
         <div className="chat">
@@ -32,11 +38,11 @@ function Chat({ messages, onSend, isWaiting, connectionStatus }) {
                 
             </div>
 
-            <div className='chat-messages'>
+            <div className='chat-messages' ref={messagesRef}>
                 <MessageList messages={messages} />
             </div>
 
-            <ChatInput input={input} setInput={setInput} onSend={onSend} isWaiting={isWaiting} />
+            <ChatInput input={input} setInput={setInput} onSend={onSend} isWaiting={isWaiting || connectionStatus !== "connected"} />
         </div>
     )
 }

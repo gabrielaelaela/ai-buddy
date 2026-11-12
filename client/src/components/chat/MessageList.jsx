@@ -50,8 +50,7 @@ function MessageList({ messages }) {
         <div className="message-list">
             {messages.length === 0 ? (
                 <div>
-                    <h2>Чем могу помочь?</h2>
-                    <p>Напишите задачу, и я помогу её выполнить</p>
+                    <h2>Загрузка чата ...</h2>
                 </div>
             ) : (
                 messages.map((message) => (

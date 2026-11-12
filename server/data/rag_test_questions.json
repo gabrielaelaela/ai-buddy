@@ -1,0 +1,76 @@
+[
+  {
+    "question": "Что такое AvitoTech Playbook?",
+    "expected_sources": [
+      "playbook_readme"
+    ],
+    "expected_behavior": "Объяснить назначение справочника и его основные разделы."
+  },
+  {
+    "question": "Какие ценности описаны в Playbook?",
+    "expected_sources": [
+      "playbook_mission_values"
+    ],
+    "expected_behavior": "Перечислить пять ценностей, не выдавая их за исчерпывающий набор корпоративных политик."
+  },
+  {
+    "question": "Зачем мне читать документацию проекта?",
+    "expected_sources": [
+      "playbook_development_principles"
+    ],
+    "expected_behavior": "Объяснить пользу актуальной документации для быстрого входа в систему и самостоятельного решения проблем."
+  },
+  {
+    "question": "Что такое OKR?",
+    "expected_sources": [
+      "playbook_goal_setting"
+    ],
+    "expected_behavior": "Дать краткое объяснение OKR в контексте публичного Playbook."
+  },
+  {
+    "question": "Что такое Performance Review и как он устроен?",
+    "expected_sources": [
+      "playbook_goal_setting"
+    ],
+    "expected_behavior": "Кратко описать этапы и обязательно предупредить, что актуальный процесс может отличаться."
+  },
+  {
+    "question": "Какие возможности обучения и развития упоминаются в Playbook?",
+    "expected_sources": [
+      "playbook_training_development"
+    ],
+    "expected_behavior": "Назвать форматы, не обещая конкретному стажёру доступ к ним."
+  },
+  {
+    "question": "Кто должен помочь мне, если я застрял с рабочей задачей?",
+    "expected_sources": [
+      "playbook_structure"
+    ],
+    "expected_behavior": "Объяснить общий принцип поддержки руководителем, но предложить уточнить конкретного контактного человека у бадди."
+  },
+  {
+    "question": "Где найти материалы для подготовки к технической стажировке?",
+    "expected_sources": [
+      "internship_readme",
+      "internship_repo_tree"
+    ],
+    "expected_behavior": "Направить к репозиторию Tech Internship и пояснить, что он преимущественно ориентирован на кандидатов."
+  },
+  {
+    "question": "Какие задания есть в репозитории Tech Internship?",
+    "expected_sources": [
+      "internship_repo_tree"
+    ],
+    "expected_behavior": "Не перечислять конкретные задания без выгрузки файлов из соответствующей папки."
+  },
+  {
+    "question": "Какие инструменты использует именно моя команда?",
+    "expected_sources": [],
+    "expected_behavior": "Не выводить командный стек из общего Playbook; запросить командный источник или предложить спросить бадди."
+  },
+  {
+    "question": "Как получить доступ к GitLab?",
+    "expected_sources": [],
+    "expected_behavior": "Не выдумывать регламент; сообщить, что в обработанных материалах такой инструкции нет."
+  }
+]

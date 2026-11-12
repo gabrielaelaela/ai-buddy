@@ -1,12 +1,48 @@
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.handlers.http import router as http_router
+from src.database import engine
+from src.seed_users import seed_demo_users
+
 from src.handlers.websocket import router as websocket_router
+from src.handlers.checklists import router as checklists_router
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 
-app = FastAPI(title="AI Buddy API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        # Загружаем тестовые профили
+        await seed_demo_users()
+
+        # Индексируем базу знаний
+        try:
+            from src.agent.rag import reindex
+
+            count = reindex()
+            logger.info(
+                "База знаний успешно проиндексирована: %s фрагментов",
+                count
+            )
+
+        except Exception:
+            logger.exception(
+                "Не удалось проиндексировать базу знаний"
+            )
+
+        yield
+
+    finally:
+        await engine.dispose()
+
+
+app = FastAPI(title="AI Buddy API", lifespan=lifespan)
 
 
 # Настройка CORS
@@ -30,9 +66,8 @@ async def health_check():
         "status": "Server is running"
     }
 
-
-# Подключаем HTTP-маршруты чата
-app.include_router(http_router)
-
 # Подключаем WebSocket-маршрут
 app.include_router(websocket_router)
+
+# Загружаем чек-листы и сохраняем прогресс через HTTP
+app.include_router(checklists_router)

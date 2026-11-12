@@ -107,15 +107,10 @@
   min-width: 0;
 }
 
-<<<<<<< HEAD
-=======
 .message-list h2 {
   justify-self: center;
 }
 
-/* Individual message */
-
->>>>>>> 7242e37 (feat(chat): add markdown rendering and source links)
 .message {
   display: flex;
   align-items: flex-start;

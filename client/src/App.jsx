@@ -9,14 +9,8 @@ import Workspace from "./components/workspace/Workspace";
 import { WebSocketClient } from "./services/websocket";
 
 function App() {
-  const [messages, setMessages] = useState(() => [
-    {
-      id: "welcome",
-      text: "Привет, Анна! Добро пожаловать в команду Платформы! \n\nТы — стажёр backend-разработки. \n\nТвоя команда: Платформа. \nТвой бадди: Мария. \nТвой руководитель: Алексей. \n\nЯ помогу пройти чек-листы, разобраться в инструментах и найти нужные инструкции.",
-      role: "assistant",
-      createdAt: new Date().toISOString()
-    }
-  ]);
+  const [messages, setMessages] = useState([]);
+  const [employee, setEmployee] = useState(null);
 
   const [isWaiting, setWaiting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState("disconnected");
@@ -29,12 +23,19 @@ function App() {
 
     client.connect({
       onMessage: (data) => {
+        if (data.type === "history") {
+          setEmployee(data.user);
+          setMessages(data.messages);
+          setConnectionStatus("connected");
+          return;
+        }
         if (data.type === "message") {
           setMessages((prev) => [
             ...prev,
             {
               id: crypto.randomUUID(),
               text: data.text,
+              sources: data.sources || [],
               role: "assistant",
               createdAt: new Date().toISOString()
             },
@@ -51,7 +52,8 @@ function App() {
 
       onStatusChange: (status) => {
         console.log("Connection status:", status);
-        setConnectionStatus(status);
+        // После открытия сокета ещё ждём историю, чтобы не затереть новые сообщения
+        setConnectionStatus(status === "connected" ? "connecting" : status);
       },
     });
 
@@ -64,7 +66,7 @@ function App() {
   function sendHandler(message) {
     const text = message.trim();
 
-    if (!text || isWaiting) return;
+    if (!text || isWaiting || connectionStatus !== "connected") return;
 
     const sent = socketRef.current?.send(text);
 
@@ -88,10 +90,10 @@ function App() {
 
   return (
     <div className="app">
-      <Header />
+      <Header employee={employee} />
       
       <main className="app-main">
-        <ContentHeader />
+        <ContentHeader employee={employee} />
 
         <div className="app-content">
           <Workspace />
