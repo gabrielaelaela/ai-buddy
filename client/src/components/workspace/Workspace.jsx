@@ -42,19 +42,23 @@ function Workspace() {
         const checklistId = checklist.id;
         const step = checklist.steps[index];
         try {
-            // Показываем новую отметку только после успешного сохранения в БД
             const completedNext = step.status !== "completed";
-            // Статический Backend пока меняем локально, остальные шаги сохраняем в БД
-            const updated = checklistId === backendChecklist.id
-                ? { status: completedNext ? "completed" : "not_started" }
-                : await setStepCompleted(step.id, completedNext);
-            setChecklists((items) => items.map((item) => {
-                if (item.id !== checklistId) return item;
-                const steps = item.steps.map((entry) => entry.id === step.id
-                    ? { ...entry, status: updated.status } : entry);
-                const completed = steps.filter((entry) => entry.status === "completed").length;
-                return { ...item, steps, completed, percent: Math.round(completed / steps.length * 100) };
-            }));
+            if (checklistId === backendChecklist.id) {
+                // Меняем локальную галочку Backend, сохраняя статический процент
+                setChecklists((items) => items.map((item) => item.id !== checklistId ? item : {
+                    ...item,
+                    steps: item.steps.map((entry) => entry.id === step.id
+                        ? { ...entry, status: completedNext ? "completed" : "not_started" } : entry),
+                }));
+            } else {
+                await setStepCompleted(step.id, completedNext);
+                // Процент и отметки получаем с сервера после сохранения
+                const updated = await getChecklists();
+                setChecklists((items) => [
+                    ...updated,
+                    ...items.filter((item) => item.id === backendChecklist.id),
+                ]);
+            }
         } catch (err) {
             setError(err.message);
         } finally {
