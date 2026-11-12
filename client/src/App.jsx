@@ -21,6 +21,11 @@ function App() {
 
     client.connect({
       onMessage: (data) => {
+        if (data.type === "history") {
+          setMessages(data.messages);
+          setConnectionStatus("connected");
+          return;
+        }
         if (data.type === "message") {
           setMessages((prev) => [
             ...prev,
@@ -43,7 +48,7 @@ function App() {
 
       onStatusChange: (status) => {
         console.log("Connection status:", status);
-        setConnectionStatus(status);
+        setConnectionStatus(status === "connected" ? "connecting" : status);
       },
     });
 
@@ -56,7 +61,7 @@ function App() {
   function sendHandler(message) {
     const text = message.trim();
 
-    if (!text || isWaiting) return;
+    if (!text || isWaiting || connectionStatus !== "connected") return;
 
     const sent = socketRef.current?.send(text);
 

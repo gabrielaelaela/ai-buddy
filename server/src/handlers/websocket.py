@@ -4,7 +4,7 @@ import logging
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy.exc import SQLAlchemyError
 
-from src.services.chat import ChatUserNotFoundError, reply_to_message
+from src.services.chat import ChatUserNotFoundError, get_chat_history, reply_to_message
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +17,19 @@ async def websocket_chat(websocket: WebSocket):
     await websocket.accept()
 
     try:
+        try:
+            history = await get_chat_history()
+        except ChatUserNotFoundError:
+            await websocket.send_json({"type": "error", "error": "Demo user not found"})
+            await websocket.close(code=1011)
+            return
+        except SQLAlchemyError:
+            logger.exception("Failed to load chat history")
+            await websocket.send_json({"type": "error", "error": "Could not load history"})
+            await websocket.close(code=1011)
+            return
+        await websocket.send_json({"type": "history", "messages": history})
+
         while True:
             # Получаем сообщение от frontend
             request = await websocket.receive_json()

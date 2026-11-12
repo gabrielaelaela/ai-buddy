@@ -35,7 +35,7 @@ async def get_user_messages(
     session: AsyncSession,
     *,
     user_id: int,
-    limit: int = 100,
+    limit: int | None = 100,
     offset: int = 0,
 ) -> list[Message]:
     """Return history oldest first, with message_id breaking timestamp ties.
@@ -43,7 +43,7 @@ async def get_user_messages(
     Pagination starts at the oldest message. No messages (including for an
     unknown user) returns an empty list.
     """
-    if limit <= 0:
+    if limit is not None and limit <= 0:
         raise ValueError("limit must be positive")
     if offset < 0:
         raise ValueError("offset must not be negative")
