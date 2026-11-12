@@ -9,6 +9,7 @@ function Chat({ messages, onSend, isWaiting, connectionStatus }) {
     const messagesRef = useRef(null);
 
     useEffect(() => {
+        // После загрузки истории или нового сообщения показываем конец переписки
         const container = messagesRef.current;
         if (container) container.scrollTop = container.scrollHeight;
     }, [messages]);

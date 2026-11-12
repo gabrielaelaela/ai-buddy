@@ -9,10 +9,12 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
+# Общая база собирает описания таблиц для SQLAlchemy и Alembic
 class Base(DeclarativeBase):
     pass
 
 
+# Профиль сотрудника и ссылки на его buddy и руководителя
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
@@ -33,6 +35,7 @@ class User(Base):
     )
 
 
+# Одно сообщение пользователя или ассистента с временем создания
 class Message(Base):
     __tablename__ = "messages"
     __table_args__ = (
@@ -50,6 +53,7 @@ class Message(Base):
     )
 
 
+# Справочник чек-листов, которые можно назначать сотрудникам
 class Checklist(Base):
     __tablename__ = "checklists"
 
@@ -59,6 +63,7 @@ class Checklist(Base):
     icon_path: Mapped[str] = mapped_column(String(255))
 
 
+# Шаг чек-листа с уникальным номером внутри этого чек-листа
 class ChecklistStep(Base):
     __tablename__ = "checklist_steps"
     __table_args__ = (
@@ -76,6 +81,7 @@ class ChecklistStep(Base):
     period: Mapped[str] = mapped_column(String(30))
 
 
+# Назначение чек-листа пользователю; пара ID образует первичный ключ
 class UserChecklist(Base):
     __tablename__ = "user_checklists"
 
@@ -90,6 +96,7 @@ class UserChecklist(Base):
     )
 
 
+# Статус выполнения шага конкретным пользователем
 class UserStepProgress(Base):
     __tablename__ = "user_step_progress"
     __table_args__ = (

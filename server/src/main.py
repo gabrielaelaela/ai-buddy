@@ -14,9 +14,11 @@ from src.handlers.websocket import router as websocket_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
+        # Загружаем тестовые профили перед приёмом запросов
         await seed_demo_users()
         yield
     finally:
+        # Освобождаем соединения с БД при остановке приложения
         await engine.dispose()
 
 

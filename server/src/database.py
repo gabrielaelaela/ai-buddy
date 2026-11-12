@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 
 def database_url() -> URL:
+    # Собираем адрес подключения из переменных окружения
     return URL.create(
         "postgresql+psycopg",
         username=os.environ["POSTGRES_USER"],
@@ -18,7 +19,9 @@ def database_url() -> URL:
     )
 
 
+# Создаём пул соединений с проверкой соединения перед использованием
 engine = create_async_engine(database_url(), pool_pre_ping=True)
+# Фабрика выдаёт отдельные сессии и сохраняет доступ к полям после commit
 session_factory = async_sessionmaker(engine, expire_on_commit=False)
 
 
@@ -30,7 +33,9 @@ async def get_session() -> AsyncIterator[AsyncSession]:
     """
     async with session_factory() as session:
         try:
+            # Передаём сессию обработчику; при выходе из блока она закроется
             yield session
         except Exception:
+            # Откатываем несохранённые изменения и передаём ошибку дальше
             await session.rollback()
             raise

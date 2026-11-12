@@ -5,6 +5,8 @@ from sqlalchemy import URL, create_engine, pool
 
 from src.models import Base
 
+# Alembic сравнивает описания ORM-моделей с реальной схемой БД
+
 
 def database_url():
     return URL.create(
@@ -18,6 +20,7 @@ def database_url():
 
 
 if context.is_offline_mode():
+    # В режиме --sql формируем SQL без подключения к PostgreSQL
     context.configure(
         url=database_url(), target_metadata=Base.metadata,
         literal_binds=True, dialect_opts={"paramstyle": "named"},
@@ -25,6 +28,7 @@ if context.is_offline_mode():
     with context.begin_transaction():
         context.run_migrations()
 else:
+    # Подключаемся к БД и выполняем миграции внутри транзакции
     engine = create_engine(database_url(), poolclass=pool.NullPool)
     with engine.connect() as connection:
         context.configure(

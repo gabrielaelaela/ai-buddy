@@ -22,6 +22,7 @@ function App() {
     client.connect({
       onMessage: (data) => {
         if (data.type === "history") {
+          // Показываем историю из БД и разрешаем отправку новых сообщений
           setMessages(data.messages);
           setConnectionStatus("connected");
           return;
@@ -48,6 +49,7 @@ function App() {
 
       onStatusChange: (status) => {
         console.log("Connection status:", status);
+        // После открытия сокета ещё ждём историю, чтобы не затереть новые сообщения
         setConnectionStatus(status === "connected" ? "connecting" : status);
       },
     });

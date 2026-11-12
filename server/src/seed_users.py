@@ -17,6 +17,7 @@ USERS_FILE = Path(__file__).resolve().parents[1] / "data" / "users.json"
 
 
 class DemoUser(BaseModel):
+    # Проверяем типы полей JSON и запрещаем неизвестные поля
     model_config = ConfigDict(extra="forbid", strict=True)
 
     user_id: int = Field(gt=0, le=9223372036854775807)
@@ -36,10 +37,12 @@ class DemoUser(BaseModel):
 
 
 def read_users(path: Path = USERS_FILE) -> list[DemoUser]:
+    # Читаем JSON и проверяем структуру каждого профиля
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, list):
         raise ValueError("users.json must contain a list")
     users = [DemoUser.model_validate(item) for item in data]
+    # Проверяем уникальность ID и ссылки на пользователей из этого же файла
     ids = {user.user_id for user in users}
     if len(ids) != len(users):
         raise ValueError("Duplicate user_id in users.json")
@@ -54,8 +57,9 @@ async def import_users(session: AsyncSession, users: list[DemoUser]) -> None:
     """Upsert profiles, then references; the caller owns the transaction."""
     if not users:
         return
-    # Serialize profile imports and sequence adjustment with concurrent inserts.
+    # На время импорта исключаем одновременное изменение таблицы пользователей
     await session.execute(text("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE"))
+    # Сначала создаём или обновляем профили без связей buddy и руководителя
     for user in users:
         profile = user.model_dump(exclude={"buddy_id", "lead_id"})
         statement = insert(User).values(**profile)
@@ -63,11 +67,12 @@ async def import_users(session: AsyncSession, users: list[DemoUser]) -> None:
             index_elements=[User.user_id],
             set_={key: getattr(statement.excluded, key) for key in profile if key != "user_id"},
         ))
+    # Все профили уже существуют — теперь можно назначить связи между ними
     for user in users:
         await session.execute(update(User).where(User.user_id == user.user_id).values(
             buddy_id=user.buddy_id, lead_id=user.lead_id,
         ))
-    # Explicit IDs do not advance PostgreSQL's identity sequence automatically.
+    # Сдвигаем генератор ID вперёд, учитывая номера, явно заданные в JSON
     await session.execute(text("""
         SELECT setval(
             pg_get_serial_sequence('users', 'user_id'),
@@ -83,6 +88,7 @@ async def import_users(session: AsyncSession, users: list[DemoUser]) -> None:
 
 
 async def seed_demo_users() -> None:
+    # Проверяем файл до записи и импортируем все профили одной транзакцией
     users = read_users()
     async with session_factory.begin() as session:
         await import_users(session, users)

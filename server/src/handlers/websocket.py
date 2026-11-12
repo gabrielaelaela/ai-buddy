@@ -14,9 +14,11 @@ router = APIRouter()
 
 @router.websocket("/ws")
 async def websocket_chat(websocket: WebSocket):
+    # Принимаем WebSocket-подключение от frontend
     await websocket.accept()
 
     try:
+        # Загружаем историю из БД до обработки новых сообщений
         try:
             history = await get_chat_history()
         except ChatUserNotFoundError:
@@ -28,6 +30,7 @@ async def websocket_chat(websocket: WebSocket):
             await websocket.send_json({"type": "error", "error": "Could not load history"})
             await websocket.close(code=1011)
             return
+        # Отправляем сохранённую переписку для отображения в чате
         await websocket.send_json({"type": "history", "messages": history})
 
         while True:
@@ -59,6 +62,7 @@ async def websocket_chat(websocket: WebSocket):
                 })
                 continue
 
+            # Сохраняем сообщение и ответ одной транзакцией
             try:
                 reply = await reply_to_message(text)
             except ChatUserNotFoundError:
