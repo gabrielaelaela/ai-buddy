@@ -1,5 +1,12 @@
 
+import logging
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from sqlalchemy.exc import SQLAlchemyError
+
+from src.services.chat import ChatUserNotFoundError, reply_to_message
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter()
@@ -13,6 +20,9 @@ async def websocket_chat(websocket: WebSocket):
         while True:
             # Получаем сообщение от frontend
             request = await websocket.receive_json()
+            if not isinstance(request, dict):
+                await websocket.send_json({"type": "error", "error": "Invalid message"})
+                continue
 
             # Проверяем тип сообщения
             if request.get("type") != "message":
@@ -23,7 +33,11 @@ async def websocket_chat(websocket: WebSocket):
                 continue
 
             # Получаем и очищаем текст
-            text = request.get("text", "").strip()
+            content = request.get("text", "")
+            if not isinstance(content, str):
+                await websocket.send_json({"type": "error", "error": "Message must be text"})
+                continue
+            text = content.strip()
 
             if not text:
                 await websocket.send_json({
@@ -32,8 +46,15 @@ async def websocket_chat(websocket: WebSocket):
                 })
                 continue
 
-            # Временно возвращаем тестовый ответ
-            reply = f"Я получил твоё сообщение: {text}"
+            try:
+                reply = await reply_to_message(text)
+            except ChatUserNotFoundError:
+                await websocket.send_json({"type": "error", "error": "Demo user not found"})
+                continue
+            except SQLAlchemyError:
+                logger.exception("Failed to save chat messages")
+                await websocket.send_json({"type": "error", "error": "Could not save messages"})
+                continue
 
             # Отправляем ответ frontend
             await websocket.send_json({

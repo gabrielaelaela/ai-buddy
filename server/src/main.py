@@ -1,12 +1,26 @@
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from src.database import engine
+from src.seed_users import seed_demo_users
 
 from src.handlers.http import router as http_router
 from src.handlers.websocket import router as websocket_router
 
 
-app = FastAPI(title="AI Buddy API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        await seed_demo_users()
+        yield
+    finally:
+        await engine.dispose()
+
+
+app = FastAPI(title="AI Buddy API", lifespan=lifespan)
 
 
 # Настройка CORS
