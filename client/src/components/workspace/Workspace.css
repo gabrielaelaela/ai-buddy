@@ -23,7 +23,7 @@
 .workspace-card {
   flex: 1;
   min-width: 0;
-  border: 1px solid #e0e0e0;
+  border: 1px solid #DFE5EC;
   border-radius: 12px;
   padding: 16px;
 }
@@ -47,10 +47,9 @@
   font-size: 18px;
 }
 
-.workspace-card-title p {
+.workspace-card-title h3 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 16px;
 }
 
 .workspace-percent {
@@ -69,7 +68,7 @@
 
 .progress-fill {
   height: 100%;
-  background: #54aeff;
+  background: #009CF7;
   border-radius: 10px;
   transition: width 0.3s ease;
 }
@@ -111,7 +110,7 @@
 }
 
 .workspace-card-active {
-  border-color: #54aeff;
+  border-color: #009CF7;
   border-width: 2px;
 }
 
@@ -122,7 +121,7 @@
   flex: 1;
   min-height: 0;
   margin-top: 24px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid #DFE5EC;
   border-radius: 12px;
   padding: 20px;
   box-sizing: border-box;
@@ -148,7 +147,7 @@
 
 .checklist-title h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
 }
 
 /* Шаги */
@@ -201,14 +200,6 @@
   background: #f5f5f5;
 }
 
-.checklist-step-current {
-  background: #e8f4ff;
-}
-
-.checklist-step-current:hover {
-  background: #e0f0ff;
-}
-
 .checklist-step-info {
   display: flex;
   align-items: center;
@@ -223,37 +214,82 @@
 /* Кружки статусов */
 
 .step-indicator {
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: 13px;
-  font-weight: 600;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
 }
 
 .step-completed {
-  background: #22a06b;
-  color: #168447;
-}
-
-.step-current {
-  background: #54aeff;
-  color: white;
+    background: #22a06b;
+    color: white;
 }
 
 .step-upcoming {
-  border: 2px solid #d0d0d0;
-  box-sizing: border-box;
+    border: 2px solid #d0d0d0;
+    box-sizing: border-box;
 }
 
 .step-check {
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  line-height: 1;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 1;
+}
+
+.current-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 12px;
+  border-radius: 8px;
+
+  background: #EAF6FF;
+
+  font-size: 14px;
+  font-weight: 500;
+  box-sizing: border-box;
+}
+
+.current-step-indicator {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+
+  border: 2px solid #3B82F6;
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.current-step-indicator > span {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #3B82F6;
+  border-radius: 50%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.current-step-indicator > span > span {
+  width: 4px;
+  height: 4px;
+  background: #3B82F6;
+  border-radius: 50%;
 }
 
 /* Срок и стрелка */
@@ -272,6 +308,11 @@
   color: #666;
   font-size: 11px;
   white-space: nowrap;
+}
+
+.current-step-deadline {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .step-arrow {

@@ -17,7 +17,7 @@ function MessageList({ messages }) {
                     >
                         {message.role === "assistant" && (
                             <div className="message-avatar">
-                                🤖
+                                <img src="bot-icon.svg" />
                             </div>
                         )}
                         <div className="message-body">
