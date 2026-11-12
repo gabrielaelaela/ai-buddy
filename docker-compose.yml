@@ -24,12 +24,11 @@ services:
       context: ./server
       dockerfile: Dockerfile
     container_name: ai-buddy-server
+    env_file:
+      - .env
     environment:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
-      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
-      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy
@@ -37,8 +36,14 @@ services:
       - "8000:8000"
     volumes:
       - ./server/src:/app/src
-      - ./server/data:/app/data:ro
+      - ./server/data:/app/data
       - ./server/migrations:/app/migrations
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     restart: unless-stopped
 
   client:
@@ -52,10 +57,11 @@ services:
       - ./client:/app
       - /app/node_modules
     environment:
-      - CHOKIDAR_USEPOLLING=true
+      CHOKIDAR_USEPOLLING: "true"
     command: npm run dev -- --host 0.0.0.0 --port 8080 --strictPort
     depends_on:
-      - server
+      server:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

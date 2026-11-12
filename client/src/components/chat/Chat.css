@@ -108,6 +108,10 @@
   width: 100%;
 }
 
+.message-list h2 {
+  justify-self: center;
+}
+
 .message {
   display: flex;
   align-items: flex-start;

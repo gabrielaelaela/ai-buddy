@@ -7,19 +7,38 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.database import engine
 from src.seed_users import seed_demo_users
 
-from src.handlers.http import router as http_router
 from src.handlers.websocket import router as websocket_router
 from src.handlers.checklists import router as checklists_router
+
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        # Загружаем тестовые профили перед приёмом запросов
+        # Загружаем тестовые профили
         await seed_demo_users()
+
+        # Индексируем базу знаний
+        try:
+            from src.agent.rag import reindex
+
+            count = reindex()
+            logger.info(
+                "База знаний успешно проиндексирована: %s фрагментов",
+                count
+            )
+
+        except Exception:
+            logger.exception(
+                "Не удалось проиндексировать базу знаний"
+            )
+
         yield
+
     finally:
-        # Освобождаем соединения с БД при остановке приложения
         await engine.dispose()
 
 
@@ -46,10 +65,6 @@ async def health_check():
     return {
         "status": "Server is running"
     }
-
-
-# Подключаем HTTP-маршруты чата
-app.include_router(http_router)
 
 # Подключаем WebSocket-маршрут
 app.include_router(websocket_router)

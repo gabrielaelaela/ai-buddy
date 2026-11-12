@@ -1,3 +1,5 @@
+from src.agent.rag import answer
+
 """Generate a demo reply and atomically persist both chat messages."""
 
 from sqlalchemy import select
@@ -68,15 +70,17 @@ async def get_chat_history() -> list[dict]:
         ]
 
 
-async def reply_to_message(content: str) -> str:
-    # Убираем пробелы по краям и отклоняем пустое сообщение
+async def reply_to_message(content: str) -> dict:
     content = content.strip()
     if not content:
         raise ValueError("Message cannot be empty")
 
-    # Формируем тестовый ответ; позже здесь будет вызов AI
-    reply = f"Я получил твоё сообщение: {content}"
-    # При успехе фиксируем обе записи, при ошибке откатываем транзакцию
+    result = answer(content)
+
+    reply = result["answer"]
+    sources = result["sources"]    
+    
+    
     async with session_factory.begin() as session:
         # Используем ту же блокировку, чтобы запись не обогнала создание приветствия
         user = await session.scalar(
@@ -92,4 +96,7 @@ async def reply_to_message(content: str) -> str:
         await create_message(
             session, user_id=DEMO_USER_ID, content=reply, role="assistant",
         )
-    return reply
+    return {
+        "answer": reply,
+        "sources": sources,
+    }
