@@ -1,7 +1,9 @@
 
 from pathlib import Path
+import logging
 import chromadb
-from openai import OpenAI
+from openai import OpenAI, LengthFinishReasonError, ContentFilterFinishReasonError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import time
 
 from .config import (
@@ -16,6 +18,16 @@ from .config import (
 )
 
 from .knowledge import load_documents
+
+logger = logging.getLogger(__name__)
+
+
+class GroundedAnswer(BaseModel):
+    # Модель возвращает только ответ и ID использованных фрагментов, без URL
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    answer: str = Field(min_length=1)
+    used_chunk_ids: list[str]
 
 
 if not GEMINI_API_KEY:
@@ -208,7 +220,7 @@ def answer(question: str) -> dict:
         meta = chunk["metadata"]
 
         context_parts.append(
-            f"[Фрагмент {i}]\n"
+            f"[ID фрагмента: chunk_{i}]\n"
             f"Тип источника: {meta.get('source_type', 'не указан')}\n"
             f"Название документа: "
             f"{meta.get('source_title', 'не указано')}\n"
@@ -229,19 +241,37 @@ def answer(question: str) -> dict:
         "\n\n---\n\n".join(context_parts)
     )
 
-    response = client.chat.completions.create(
-        model=CHAT_MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": question},
-        ],
-        temperature=0.2,
-    )
+    # Запрашиваем структурированный ответ, чтобы отделить текст от выбора источников
+    try:
+        response = client.beta.chat.completions.parse(
+            model=CHAT_MODEL,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": question},
+            ],
+            temperature=0.2,
+            response_format=GroundedAnswer,
+        )
+        parsed = response.choices[0].message.parsed
+    except (ValidationError, LengthFinishReasonError, ContentFilterFinishReasonError):
+        logger.warning("Model returned an invalid or incomplete structured answer")
+        parsed = None
+
+    # Не показываем сырой JSON и случайные источники при некорректном ответе
+    if parsed is None or not parsed.answer.strip():
+        return {"answer": "Не получилось сформировать ответ. Попробуй задать вопрос ещё раз.", "sources": []}
+
+    # Принимаем только ID из переданного контекста; ссылки берём из метаданных
+    known_ids = {f"chunk_{i}" for i in range(1, len(chunks) + 1)}
+    used_ids = set(parsed.used_chunk_ids)
+    if used_ids - known_ids:
+        logger.warning("Ignored unknown chunk IDs in model answer")
+    used_chunks = [
+        chunk for i, chunk in enumerate(chunks, start=1)
+        if f"chunk_{i}" in used_ids
+    ]
 
     return {
-        "answer": (
-            response.choices[0].message.content
-            or "Не получилось сформировать ответ."
-        ),
-        "sources": _collect_sources(chunks)
+        "answer": parsed.answer.strip(),
+        "sources": _collect_sources(used_chunks),
     }

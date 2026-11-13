@@ -7,6 +7,7 @@ from sqlalchemy import (
     Integer, String, Text, UniqueConstraint, text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import JSONB
 
 
 # Общая база собирает описания таблиц для SQLAlchemy и Alembic
@@ -47,6 +48,10 @@ class Message(Base):
         BigInteger, ForeignKey("users.user_id", ondelete="CASCADE")
     )
     content: Mapped[str] = mapped_column(Text)
+    # Источники храним отдельно от текста: название, URL и тип источника
+    sources: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb"),
+    )
     role: Mapped[str] = mapped_column(String(30))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP")

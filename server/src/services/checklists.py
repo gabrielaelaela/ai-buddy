@@ -25,7 +25,9 @@ async def get_user_checklists(*, user_id: int) -> list[dict]:
                 item["steps"].append({
                     "id": str(step.step_id), "title": step.name,
                     "description": step.description,
-                    "deadline": {"week_1": "1 неделя", "week_2": "2 неделя"}.get(step.period, step.period),
+                    "deadline": {
+                        "week_1": "1 неделя", "week_2": "2 неделя", "month_1": "1 месяц",
+                    }.get(step.period, step.period),
                     "status": status or "not_started",
                 })
         # Процент рассчитываем по сохранённым отметкам выполнения

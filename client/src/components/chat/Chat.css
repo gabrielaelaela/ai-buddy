@@ -194,6 +194,8 @@
 
 .message-content p {
   margin: 0 0 12px;
+  /* Сохраняем переносы строк из текста сообщения, в том числе приветствия */
+  white-space: pre-line;
 }
 
 .message-content p:last-child {

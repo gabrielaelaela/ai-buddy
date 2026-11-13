@@ -14,6 +14,7 @@ async def create_message(
     user_id: int,
     content: str,
     role: Literal["user", "assistant"],
+    sources: list[dict[str, str]] | None = None,
 ) -> Message:
     """Insert a message and load its generated ID/time without committing.
 
@@ -27,7 +28,10 @@ async def create_message(
         raise ValueError("content must not be blank")
 
     # Создаём запись сообщения для указанного пользователя
-    message = Message(user_id=user_id, content=content, role=role)
+    message = Message(
+        user_id=user_id, content=content, role=role,
+        sources=sources if sources is not None else [],
+    )
     session.add(message)
     # Получаем ID и время из БД, не фиксируя транзакцию
     await session.flush()

@@ -63,6 +63,8 @@ async def get_chat_history() -> list[dict]:
             {
                 "id": str(message.message_id),
                 "text": message.content,
+                # Возвращаем сохранённые источники после перезагрузки страницы
+                "sources": message.sources,
                 "role": message.role,
                 "createdAt": message.created_at.isoformat(),
             }
@@ -95,6 +97,7 @@ async def reply_to_message(content: str) -> dict:
         # Записываем ответ ассистента
         await create_message(
             session, user_id=DEMO_USER_ID, content=reply, role="assistant",
+            sources=sources,
         )
     return {
         "answer": reply,
