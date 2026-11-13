@@ -201,8 +201,65 @@ def _collect_sources(chunks: list[dict]) -> list[dict]:
 
     return list(sources.values())
 
+def _prepare_history(history: list[dict] | None) -> list[dict]:
+    """Преобразует историю сообщений в формат Gemini."""
 
-async def answer(question: str, *, user_id: int) -> dict:
+    if not history:
+        return []
+
+    prepared = []
+
+    for message in history[-20:]:
+        role = message.get("role")
+
+        # Поддерживаем формат БД и формат frontend.
+        content = message.get("content") or message.get("text")
+
+        if role not in {"user", "assistant"}:
+            continue
+
+        if not isinstance(content, str) or not content.strip():
+            continue
+
+        content = content.strip()
+
+        # Добавляем источники к предыдущим ответам ассистента.
+        if role == "assistant":
+            sources = message.get("sources") or []
+
+            if sources:
+                sources_text = []
+
+                for source in sources:
+                    title = source.get("title", "Без названия")
+                    url = source.get("url")
+
+                    if url:
+                        sources_text.append(f"- {title}: {url}")
+                    else:
+                        sources_text.append(f"- {title}")
+
+                if sources_text:
+                    content += (
+                        "\n\nИсточники предыдущего ответа:\n"
+                        + "\n".join(sources_text)
+                    )
+
+        prepared.append({
+            "role": role,
+            "content": content
+        })
+
+    return prepared
+
+
+async def answer(
+    question: str,
+    history: list[dict] | None = None,
+    *,
+    user_id: int,
+) -> dict:
+    # Даже без найденных документов модель может использовать инструменты БД
     chunks = await retrieve(question)
 
     context_parts = []
@@ -232,8 +289,11 @@ async def answer(question: str, *, user_id: int) -> dict:
         "\n\n---\n\n".join(context_parts)
     )
 
+    # Передаём предыдущие сообщения и в выбор инструментов, и в итоговый ответ
+    prepared_history = _prepare_history(history)
     messages = [
         {"role": "system", "content": system_prompt},
+        *prepared_history,
         {"role": "user", "content": question},
     ]
     # Модель выбирает инструменты; каждый доступен не более одного раза на сообщение
@@ -270,21 +330,35 @@ async def answer(question: str, *, user_id: int) -> dict:
             response_format=GroundedAnswer,
         )
         parsed = response.choices[0].message.parsed
-    except (ValidationError, LengthFinishReasonError, ContentFilterFinishReasonError):
-        logger.warning("Model returned an invalid or incomplete structured answer")
+
+    except (
+        ValidationError,
+        LengthFinishReasonError,
+        ContentFilterFinishReasonError
+    ):
+        logger.warning(
+            "Model returned an invalid or incomplete structured answer"
+        )
         parsed = None
 
-    # Не показываем сырой JSON и случайные источники при некорректном ответе
     if parsed is None or not parsed.answer.strip():
-        return {"answer": "Не получилось сформировать ответ. Попробуй задать вопрос ещё раз.", "sources": []}
+        return {
+            "answer": (
+                "Не получилось сформировать ответ. "
+                "Попробуй задать вопрос ещё раз."
+            ),
+            "sources": []
+        }
 
-    # Принимаем только ID из переданного контекста; ссылки берём из метаданных
     known_ids = {f"chunk_{i}" for i in range(1, len(chunks) + 1)}
     used_ids = set(parsed.used_chunk_ids)
+
     if used_ids - known_ids:
         logger.warning("Ignored unknown chunk IDs in model answer")
+
     used_chunks = [
-        chunk for i, chunk in enumerate(chunks, start=1)
+        chunk
+        for i, chunk in enumerate(chunks, start=1)
         if f"chunk_{i}" in used_ids
     ]
 

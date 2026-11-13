@@ -33,7 +33,11 @@ async def websocket_chat(websocket: WebSocket):
             await websocket.close(code=1011)
             return
         # Отправляем сохранённую переписку для отображения в чате
-        await websocket.send_json({"type": "history", "messages": history, "user": user})
+        await websocket.send_json({
+            "type": "history",
+            "messages": history,
+            "user": user
+        })
 
         while True:
             # Получаем сообщение от frontend
