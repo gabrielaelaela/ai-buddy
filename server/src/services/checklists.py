@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 
 from src.database import session_factory
+from src.services.deadlines import calculate_deadline
 from src.repositories.checklists import (
     get_assigned_checklists, get_assigned_step, upsert_step_progress,
 )
@@ -16,7 +17,7 @@ async def get_user_checklists(*, user_id: int) -> list[dict]:
         rows = await get_assigned_checklists(session, user_id=user_id)
         # Подготавливаем данные в формате, который ожидают карточки frontend
         result = {}
-        for checklist, step, status in rows:
+        for checklist, step, status, assigned_at in rows:
             item = result.setdefault(str(checklist.checklist_id), {
                 "id": str(checklist.checklist_id), "title": checklist.name,
                 "icon": checklist.icon_path, "steps": [],
@@ -25,9 +26,10 @@ async def get_user_checklists(*, user_id: int) -> list[dict]:
                 item["steps"].append({
                     "id": str(step.step_id), "title": step.name,
                     "description": step.description,
-                    "deadline": {
-                        "week_1": "1 неделя", "week_2": "2 неделя", "month_1": "1 месяц",
-                    }.get(step.period, step.period),
+                    # Дата назначения — начало срока; месяцы считаем календарными
+                    "deadline": calculate_deadline(
+                        assigned_at, step.duration_value, step.duration_unit,
+                    ).isoformat(),
                     "status": status or "not_started",
                 })
         # Процент рассчитываем по сохранённым отметкам выполнения

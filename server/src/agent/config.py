@@ -37,7 +37,7 @@ CHROMA_PATH = resolve_path(
 
 DATA_DIR = resolve_path(
     os.getenv("DATA_DIR", ""),
-    DATA_ROOT
+    DATA_ROOT / "knowledge"
 )
 
 TOP_K = int(os.getenv("TOP_K", "5"))

@@ -1,5 +1,10 @@
 import "./Workspace.css";
 
+// API передаёт календарную дату YYYY-MM-DD, без преобразования часового пояса
+function formatDeadline(value) {
+    return value.split("-").reverse().join(".");
+}
+
 function Checklist({ checklist, isStepCompleted, toggleCompleted, saving }) {
     const allCompleted = checklist.steps.every(
         (step) => step.status === "completed"
@@ -43,7 +48,7 @@ function Checklist({ checklist, isStepCompleted, toggleCompleted, saving }) {
 
                         {!allCompleted && checklist.steps[activeStepIndex].deadline && (
                             <span className="step-deadline current-step-deadline">
-                                {checklist.steps[activeStepIndex].deadline}
+                                До {formatDeadline(checklist.steps[activeStepIndex].deadline)}
                             </span>
                         )}
                         
@@ -90,7 +95,7 @@ function Checklist({ checklist, isStepCompleted, toggleCompleted, saving }) {
                                     <div className="checklist-step-right">
                                         {step.deadline && (
                                             <span className="step-deadline">
-                                                {step.deadline}
+                                                До {formatDeadline(step.deadline)}
                                             </span>
                                         )}
                                     </div>

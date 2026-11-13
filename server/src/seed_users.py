@@ -13,7 +13,7 @@ from src.database import session_factory
 from src.models import User
 
 logger = logging.getLogger(__name__)
-USERS_FILE = Path(__file__).resolve().parents[1] / "data" / "users.json"
+USERS_FILE = Path(__file__).resolve().parents[1] / "data" / "seed" / "users.json"
 
 
 class DemoUser(BaseModel):

@@ -1,0 +1,104 @@
+[
+    {
+        "type":  "organizational",
+        "name":  "Организационный",
+        "icon_name":  "calendar.svg",
+        "steps":  [
+                      {
+                          "step_code":  "organizational_chats",
+                          "step_number":  1,
+                          "name":  "Попроси куратора добавить тебя в необходимые чаты и каналы",
+                          "description":  "Попроси куратора добавить тебя в Telegram-чат команды и общий чат компании, а также в необходимые закрытые чаты и каналы.",
+                          "duration_value":  1,
+                          "duration_unit":  "week"
+                      },
+                      {
+                          "step_code":  "organizational_confluence_access",
+                          "step_number":  2,
+                          "name":  "Запроси доступ к Confluence",
+                          "description":  "Для оформления доступа заполни заявку с помощью AI-buddy.",
+                          "duration_value":  1,
+                          "duration_unit":  "week"
+                      },
+                      {
+                          "step_code":  "organizational_jira_access",
+                          "step_number":  3,
+                          "name":  "Запроси доступ к Jira",
+                          "description":  "Для оформления доступа заполни заявку с помощью AI-buddy.",
+                          "duration_value":  1,
+                          "duration_unit":  "week"
+                      },
+                      {
+                          "step_code":  "organizational_curator_meetings",
+                          "step_number":  4,
+                          "name":  "Договорись с куратором о регулярных индивидуальных встречах",
+                          "description":  "На встречах куратор расскажет об особенностях работы в команде, инструментах и задачах. Согласуйте удобное расписание встреч.",
+                          "duration_value":  1,
+                          "duration_unit":  "week"
+                      },
+                      {
+                          "step_code":  "organizational_meeting_notes",
+                          "step_number":  5,
+                          "name":  "Заведи конспект встреч с куратором",
+                          "description":  "Записывай информацию со встреч с куратором: сведения о компании, договорённости и обратную связь по твоей работе.",
+                          "duration_value":  1,
+                          "duration_unit":  "week"
+                      },
+                      {
+                          "step_code":  "organizational_team_documents",
+                          "step_number":  6,
+                          "name":  "Изучи документы и инструкции по работе в команде",
+                          "description":  "Изучи документы и инструкции, которыми с тобой поделился бадди. Если материалов не хватает, попроси его прислать необходимые ссылки.",
+                          "duration_value":  2,
+                          "duration_unit":  "week"
+                      }
+                  ]
+    },
+    {
+        "type":  "backend",
+        "name":  "Backend",
+        "icon_name":  "backend.svg",
+        "steps":  [
+                      {
+                          "step_code":  "backend_agile",
+                          "step_number":  1,
+                          "name":  "Изучи Agile-методологию",
+                          "description":  "AI-buddy поможет тебе разобраться, что такое Agile и зачем он нужен.",
+                          "duration_value":  1,
+                          "duration_unit":  "week"
+                      },
+                      {
+                          "step_code":  "backend_development_principles",
+                          "step_number":  2,
+                          "name":  "Изучи принципы разработки Авито",
+                          "description":  "Принципы разработки можно найти в AvitoTech Playbook: https://github.com/avito-tech/playbook/blob/master/development-principles.md",
+                          "duration_value":  1,
+                          "duration_unit":  "week"
+                      },
+                      {
+                          "step_code":  "backend_request_tools",
+                          "step_number":  3,
+                          "name":  "Установи инструменты для работы с запросами и Kubernetes",
+                          "description":  "Установи Bruno для отправки запросов или Charles для анализа HTTP-трафика, а также Lens для работы с Kubernetes.",
+                          "duration_value":  2,
+                          "duration_unit":  "week"
+                      },
+                      {
+                          "step_code":  "backend_zero_bug_policy",
+                          "step_number":  4,
+                          "name":  "Изучи Zero Bug Policy",
+                          "description":  "В технологическом блоге AvitoTech на Хабре можно найти статьи на эту тему. Начни с этой: https://habr.com/p/480736/",
+                          "duration_value":  1,
+                          "duration_unit":  "month"
+                      },
+                      {
+                          "step_code":  "backend_observer_pattern",
+                          "step_number":  5,
+                          "name":  "Изучи паттерн проектирования «Наблюдатель»",
+                          "description":  "В технологическом блоге AvitoTech на Хабре можно найти статьи на эту тему. Начни с этой: https://habr.com/p/857330/",
+                          "duration_value":  1,
+                          "duration_unit":  "month"
+                      }
+                  ]
+    }
+]

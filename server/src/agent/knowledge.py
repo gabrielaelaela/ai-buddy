@@ -178,53 +178,6 @@ def load_documents(data_dir: str) -> list[dict[str, Any]]:
             "metadata": _clean_metadata(meta),
         })
 
-    # Внутренний чек-лист стажёра.
-    for item in _read_json(base / "checklist_items.json"):
-        body = (
-            f"Задача: {item.get('task') or ''}. "
-            f"Детали: {item.get('details') or 'Не указаны.'}. "
-            f"Период: {item.get('period') or 'Не указан'}. "
-            f"Ответственная роль: "
-            f"{item.get('responsible_role') or 'Не указана'}."
-        )
-
-        source_meta = {
-            "source_id": "internship_checklist",
-            "source_name": item.get("source_file", "Чек-лист стажёра.xlsx"),
-        }
-
-        source_info = _get_source_info(
-            source_meta,
-            source_catalog,
-            fallback_title="Чек-лист стажёра",
-            fallback_id="internship_checklist",
-        )
-
-        meta = {
-            "source_type": "internal_checklist",
-            **source_info,
-            "title": item.get("task", "Пункт чек-листа"),
-            "source_file": item.get(
-                "source_file",
-                "Чек-лист стажёра.xlsx"
-            ),
-            "source_sheet": item.get("source_sheet", ""),
-            "source_row": item.get("source_row", 0),
-            "period": item.get("period", ""),
-            "responsible_role": item.get(
-                "responsible_role",
-                "trainee_or_unspecified"
-            ),
-            "needs_review": bool(item.get("needs_review", False)),
-            "confidence": "internal_source",
-        }
-
-        docs.append({
-            "id": f"checklist_{item['id']}",
-            "text": body,
-            "metadata": _clean_metadata(meta),
-        })
-
     # Расшифровка выступления о дизайн-системе.
     transcript = base / "design_system_transcript.txt"
 

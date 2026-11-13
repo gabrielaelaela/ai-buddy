@@ -73,17 +73,22 @@ class ChecklistStep(Base):
     __tablename__ = "checklist_steps"
     __table_args__ = (
         CheckConstraint("step_number > 0", name="ck_checklist_steps_positive_number"),
-        UniqueConstraint("checklist_id", "step_number", name="uq_checklist_steps_number"),
+        UniqueConstraint("checklist_id", "step_number", name="uq_checklist_steps_number", deferrable=True, initially="DEFERRED"),
+        UniqueConstraint("step_code", name="uq_checklist_steps_code"),
+        CheckConstraint("duration_value > 0", name="ck_checklist_steps_duration_positive"),
+        CheckConstraint("duration_unit IN ('day', 'week', 'month')", name="ck_checklist_steps_duration_unit"),
     )
 
     step_id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    step_code: Mapped[str] = mapped_column(String(100))
     checklist_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("checklists.checklist_id", ondelete="CASCADE")
     )
     name: Mapped[str] = mapped_column(String(255))
     step_number: Mapped[int] = mapped_column(Integer)
     description: Mapped[str | None] = mapped_column(Text)
-    period: Mapped[str] = mapped_column(String(30))
+    duration_value: Mapped[int] = mapped_column(Integer)
+    duration_unit: Mapped[str] = mapped_column(String(10))
 
 
 # Назначение чек-листа пользователю; пара ID образует первичный ключ

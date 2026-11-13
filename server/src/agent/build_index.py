@@ -1,5 +1,14 @@
-from src.agent.rag import reindex
+import asyncio
+
+from src.agent.rag import client, reindex
+
+
+async def main():
+    try:
+        count = await reindex()
+        print(f"Готово: в векторную базу добавлено {count} фрагментов.")
+    finally:
+        await client.close()
 
 if __name__ == "__main__":
-    count = reindex()
-    print(f"Готово: в векторную базу добавлено {count} фрагментов.")
+    asyncio.run(main())

@@ -10,10 +10,10 @@ from src.models import Checklist, ChecklistStep, UserChecklist, UserStepProgress
 
 async def get_assigned_checklists(
     session: AsyncSession, *, user_id: int,
-) -> list[tuple[Checklist, ChecklistStep | None, str | None]]:
+) -> list[tuple[Checklist, ChecklistStep | None, str | None, datetime]]:
     # Получаем назначенные чек-листы, включая пустые, и прогресс пользователя
     rows = await session.execute(
-        select(Checklist, ChecklistStep, UserStepProgress.status)
+        select(Checklist, ChecklistStep, UserStepProgress.status, UserChecklist.assigned_at)
         .join(UserChecklist, UserChecklist.checklist_id == Checklist.checklist_id)
         .outerjoin(ChecklistStep, ChecklistStep.checklist_id == Checklist.checklist_id)
         .outerjoin(UserStepProgress, and_(
@@ -23,7 +23,7 @@ async def get_assigned_checklists(
         .where(UserChecklist.user_id == user_id)
         .order_by(Checklist.checklist_id, ChecklistStep.step_number)
     )
-    return [(checklist, step, status) for checklist, step, status in rows]
+    return [(checklist, step, status, assigned_at) for checklist, step, status, assigned_at in rows]
 
 
 async def get_assigned_step(

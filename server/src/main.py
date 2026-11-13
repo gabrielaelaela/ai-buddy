@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.database import engine
-from src.seed_users import seed_demo_users
+from src.seed_data import seed_demo_data
 
 from src.handlers.websocket import router as websocket_router
 from src.handlers.checklists import router as checklists_router
@@ -18,14 +18,14 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        # Загружаем тестовые профили
-        await seed_demo_users()
+        # Загружаем пользователей, чек-листы и назначения из JSON
+        await seed_demo_data()
 
         # Индексируем базу знаний
         try:
             from src.agent.rag import reindex
 
-            count = reindex()
+            count = await reindex()
             logger.info(
                 "База знаний успешно проиндексирована: %s фрагментов",
                 count

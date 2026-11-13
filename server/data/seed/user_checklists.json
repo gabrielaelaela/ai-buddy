@@ -1,0 +1,26 @@
+[
+  {
+    "user_id": 1,
+    "checklist_type": "organizational"
+  },
+  {
+    "user_id": 1,
+    "checklist_type": "backend"
+  },
+  {
+    "user_id": 4,
+    "checklist_type": "organizational"
+  },
+  {
+    "user_id": 4,
+    "checklist_type": "backend"
+  },
+  {
+    "user_id": 5,
+    "checklist_type": "organizational"
+  },
+  {
+    "user_id": 5,
+    "checklist_type": "backend"
+  }
+]

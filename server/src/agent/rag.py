@@ -1,10 +1,11 @@
 
 from pathlib import Path
+import asyncio
+import json
 import logging
 import chromadb
-from openai import OpenAI, LengthFinishReasonError, ContentFilterFinishReasonError
+from openai import AsyncOpenAI, LengthFinishReasonError, ContentFilterFinishReasonError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
-import time
 
 from .config import (
     GEMINI_API_KEY,
@@ -18,6 +19,7 @@ from .config import (
 )
 
 from .knowledge import load_documents
+from .tools import TOOLS, execute_tool
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +36,7 @@ if not GEMINI_API_KEY:
     raise ValueError("GEMINI_API_KEY не задан в файле .env")
 
 
-client = OpenAI(
+client = AsyncOpenAI(
     api_key=GEMINI_API_KEY,
     base_url="https://generativelanguage.googleapis.com/v1beta/openai/"
 )
@@ -47,8 +49,8 @@ collection = chroma.get_or_create_collection(
 )
 
 
-def embed(texts: list[str]) -> list[list[float]]:
-    response = client.embeddings.create(
+async def embed(texts: list[str]) -> list[list[float]]:
+    response = await client.embeddings.create(
         model=EMBEDDING_MODEL,
         input=texts
     )
@@ -56,7 +58,7 @@ def embed(texts: list[str]) -> list[list[float]]:
 
 
 
-def reindex() -> int:
+async def reindex() -> int:
     docs = load_documents(DATA_DIR)
 
     if not docs:
@@ -110,7 +112,7 @@ def reindex() -> int:
             f"из {len(changed_docs)}"
         )
 
-        vectors = embed([doc["text"] for doc in batch])
+        vectors = await embed([doc["text"] for doc in batch])
 
         collection.upsert(
             ids=[doc["id"] for doc in batch],
@@ -120,7 +122,7 @@ def reindex() -> int:
         )
 
         if start + batch_size < len(changed_docs):
-            time.sleep(12)
+            await asyncio.sleep(12)
 
     # Удаляем chunks, которых больше нет в исходных документах.
     current_ids = {doc["id"] for doc in docs}
@@ -140,13 +142,12 @@ def reindex() -> int:
 
 
 
-def retrieve(question: str, top_k: int = TOP_K) -> list[dict]:
+async def retrieve(question: str, top_k: int = TOP_K) -> list[dict]:
     if collection.count() == 0:
-        raise RuntimeError(
-            "База знаний пуста. Сначала выполните python -m app.build_index"
-        )
+        # Пустой индекс не мешает работе инструментов PostgreSQL
+        return []
 
-    vector = embed([question])[0]
+    vector = (await embed([question]))[0]
 
     result = collection.query(
         query_embeddings=[vector],
@@ -201,18 +202,8 @@ def _collect_sources(chunks: list[dict]) -> list[dict]:
     return list(sources.values())
 
 
-def answer(question: str) -> dict:
-    chunks = retrieve(question)
-
-    if not chunks:
-        return {
-            "answer": (
-                "Я не нашёл в доступных материалах достаточно информации, "
-                "чтобы уверенно ответить. Лучше уточнить это у бадди "
-                "или наставника."
-            ),
-            "sources": []
-        }
+async def answer(question: str, *, user_id: int) -> dict:
+    chunks = await retrieve(question)
 
     context_parts = []
 
@@ -241,14 +232,40 @@ def answer(question: str) -> dict:
         "\n\n---\n\n".join(context_parts)
     )
 
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": question},
+    ]
+    # Модель выбирает инструменты; каждый доступен не более одного раза на сообщение
+    available = {tool["function"]["name"]: tool for tool in TOOLS}
+    for _ in range(2):
+        if not available:
+            break
+        selection = await client.chat.completions.create(
+            model=CHAT_MODEL, messages=messages,
+            tools=list(available.values()), tool_choice="auto", temperature=0.2,
+        )
+        message = selection.choices[0].message
+        if not message.tool_calls:
+            break
+        # Сохраняем assistant tool_calls перед ответами role=tool
+        messages.append(message.model_dump(exclude_none=True))
+        for call in message.tool_calls:
+            if call.function.name not in available:
+                result = {"error": "Tool is unavailable or already called"}
+            else:
+                result = await execute_tool(call.function.name, call.function.arguments, user_id=user_id)
+                available.pop(call.function.name)
+            messages.append({
+                "role": "tool", "tool_call_id": call.id,
+                "content": json.dumps(result, ensure_ascii=False),
+            })
+
     # Запрашиваем структурированный ответ, чтобы отделить текст от выбора источников
     try:
-        response = client.beta.chat.completions.parse(
+        response = await client.beta.chat.completions.parse(
             model=CHAT_MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": question},
-            ],
+            messages=messages,
             temperature=0.2,
             response_format=GroundedAnswer,
         )

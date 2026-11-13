@@ -77,7 +77,7 @@ async def reply_to_message(content: str) -> dict:
     if not content:
         raise ValueError("Message cannot be empty")
 
-    result = answer(content)
+    result = await answer(content, user_id=DEMO_USER_ID)
 
     reply = result["answer"]
     sources = result["sources"]    

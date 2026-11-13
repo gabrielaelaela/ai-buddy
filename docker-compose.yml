@@ -36,6 +36,7 @@ services:
       - "8000:8000"
     volumes:
       - ./server/src:/app/src
+      # Подпапки seed (PostgreSQL), knowledge (RAG) и evaluation (вопросы)
       - ./server/data:/app/data
       - ./server/migrations:/app/migrations
     healthcheck:
@@ -43,7 +44,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-      start_period: 20s
+      start_period: 2m
     restart: unless-stopped
 
   client:
