@@ -6,7 +6,7 @@ function ContentHeader({ employee }) {
   return (
     <header className="content-header">
       <h2>{firstName ? `Привет, ${firstName}!👋` : "Привет!👋"}</h2>
-      <p>Твой путь адаптации в команде Платформы</p>
+      <p>Твой путь адаптации в команде Авито</p>
     </header>
   );
 }

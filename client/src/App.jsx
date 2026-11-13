@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
 
+import Authorization from "./components/authorization/Authorization";
 import Header from "./components/header/GlobalHeader";
 import ContentHeader from "./components/header/ContentHeader";
 import Chat from "./components/chat/Chat";
@@ -11,17 +12,23 @@ import { WebSocketClient } from "./services/websocket";
 function App() {
   const [messages, setMessages] = useState([]);
   const [employee, setEmployee] = useState(null);
+  const [selectedUserId, setSelectedUserId] = useState(null);
 
   const [isWaiting, setWaiting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState("disconnected");
 
   const socketRef = useRef(null);
 
+  // Подключаем WebSocket после выбора пользователя
   useEffect(() => {
+    if (!selectedUserId) return;
+
     const client = new WebSocketClient();
     socketRef.current = client;
 
     client.connect({
+      userId: selectedUserId,
+
       onMessage: (data) => {
         if (data.type === "history") {
           setEmployee(data.user);
@@ -29,6 +36,7 @@ function App() {
           setConnectionStatus("connected");
           return;
         }
+
         if (data.type === "message") {
           setMessages((prev) => [
             ...prev,
@@ -37,7 +45,7 @@ function App() {
               text: data.text,
               sources: data.sources || [],
               role: "assistant",
-              createdAt: new Date().toISOString()
+              createdAt: new Date().toISOString(),
             },
           ]);
 
@@ -52,8 +60,11 @@ function App() {
 
       onStatusChange: (status) => {
         console.log("Connection status:", status);
-        // После открытия сокета ещё ждём историю, чтобы не затереть новые сообщения
-        setConnectionStatus(status === "connected" ? "connecting" : status);
+
+        // После открытия сокета ждём историю
+        setConnectionStatus(
+          status === "connected" ? "connecting" : status
+        );
       },
     });
 
@@ -61,12 +72,15 @@ function App() {
       client.close();
       socketRef.current = null;
     };
-  }, []);
+  }, [selectedUserId]);
 
+  // Отправка сообщения
   function sendHandler(message) {
     const text = message.trim();
 
-    if (!text || isWaiting || connectionStatus !== "connected") return;
+    if (!text || isWaiting || connectionStatus !== "connected") {
+      return;
+    }
 
     const sent = socketRef.current?.send(text);
 
@@ -81,32 +95,57 @@ function App() {
         id: crypto.randomUUID(),
         text,
         role: "user",
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       },
     ]);
 
     setWaiting(true);
   }
 
+  // Выбор пользователя на экране авторизации
+  function handleSelectUser(user) {
+    setMessages([]);
+    setEmployee(user);
+    setWaiting(false);
+    setConnectionStatus("connecting");
+    setSelectedUserId(user.user_id);
+  }
+
+  function handleLogout() {
+    socketRef.current?.close();
+    socketRef.current = null;
+
+    setSelectedUserId(null);
+    setEmployee(null);
+    setMessages([]);
+    setWaiting(false);
+    setConnectionStatus("disconnected");
+  }
+
   return (
     <div className="app">
-      <Header employee={employee} />
-      
-      <main className="app-main">
-        <ContentHeader employee={employee} />
+      {!selectedUserId ? (
+        <Authorization onSelectUser={handleSelectUser} />
+      ) : (
+        <>
+          <Header employee={employee} onLogout={handleLogout} />
 
-        <div className="app-content">
-          <Workspace />
+          <main className="app-main">
+            <ContentHeader employee={employee} />
 
-          <Chat
-            messages={messages}
-            onSend={sendHandler}
-            isWaiting={isWaiting}
-            connectionStatus={connectionStatus}
-          />
-        </div>
-        
-      </main>
+            <div className="app-content">
+              <Workspace userId={selectedUserId} />
+
+              <Chat
+                messages={messages}
+                onSend={sendHandler}
+                isWaiting={isWaiting}
+                connectionStatus={connectionStatus}
+              />
+            </div>
+          </main>
+        </>
+      )}
     </div>
   );
 }

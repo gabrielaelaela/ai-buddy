@@ -1,0 +1,123 @@
+
+.authorization {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.authorization-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 36px;
+  background: #ffffff;
+  border: 1px solid #e8eaf0;
+  border-radius: 20px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  box-sizing: border-box;
+}
+
+.authorization-card h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 600;
+  color: #252936;
+}
+
+.authorization-subtitle {
+  margin: 12px 0 32px;
+  text-align: center;
+  font-size: 14px;
+  color: #858b98;
+  line-height: 1.5;
+}
+
+.authorization-users h2 {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #343a46;
+}
+
+.authorization-user {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 14px;
+  margin-bottom: 10px;
+  background: #ffffff;
+  border: 1px solid #e8eaf0;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.authorization-user:hover {
+  background: #f8f8ff;
+  border-color: #7779d4;
+}
+
+.authorization-avatar {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #eeeeff;
+  color: #6266c9;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.authorization-avatar.intern {
+  background: #eeeeff;
+  color: #6266c9;
+}
+
+.authorization-avatar.curator {
+  background: #e5f3ff;
+  color: #2878b8;
+}
+
+.authorization-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-left: 14px;
+  flex: 1;
+}
+
+.authorization-user-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #343a46;
+}
+
+.authorization-user-role {
+  font-size: 12px;
+  color: #858b98;
+}
+
+.authorization-arrow {
+  font-size: 25px;
+  color: #9298a5;
+}
+
+@media (max-width: 480px) {
+  .authorization-card {
+    padding: 24px 18px;
+  }
+
+  .authorization-card h1 {
+    font-size: 23px;
+  }
+}

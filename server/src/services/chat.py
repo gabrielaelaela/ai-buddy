@@ -1,6 +1,5 @@
-from src.agent.rag import answer
 
-"""Generate a demo reply and atomically persist both chat messages."""
+from src.agent.rag import answer
 
 from sqlalchemy import select
 
@@ -9,49 +8,78 @@ from src.models import User
 from src.repositories.messages import create_message, get_user_messages
 from src.repositories.users import get_user_by_id
 
-# Пока все тестировщики общаются от имени Анны
-DEMO_USER_ID = 1
-
 
 class ChatUserNotFoundError(Exception):
     pass
 
 
-async def get_chat_user() -> dict:
-    # Получаем данные текущего тестового пользователя
+async def get_chat_user(user_id: int) -> dict:
     async with session_factory() as session:
-        user = await get_user_by_id(session, user_id=DEMO_USER_ID)
+        user = await get_user_by_id(session, user_id=user_id)
 
         if user is None:
-            raise ChatUserNotFoundError("Demo user not found")
+            raise ChatUserNotFoundError("User not found")
+
+        # Стажёр — если у пользователя назначен бадди
+        is_intern = user.buddy_id is not None
+
+        # Куратор — если user_id указан как buddy_id у другого пользователя
+        is_curator = await session.scalar(
+            select(User.user_id)
+            .where(User.buddy_id == user.user_id)
+            .limit(1)
+        ) is not None
+
+        if is_intern and is_curator:
+            role = "Стажёр / Куратор"
+        elif is_intern:
+            role = "Стажёр"
+        elif is_curator:
+            role = "Куратор"
+        else:
+            role = None
 
         return {
             "user_id": str(user.user_id),
             "name": user.name,
             "position": user.position,
+            "role": role,
         }
 
 
-async def get_chat_history() -> list[dict]:
-    """Return demo history in the format consumed by the chat UI."""
+async def get_chat_history(user_id: int) -> list[dict]:
     async with session_factory.begin() as session:
-        # Блокируем профиль до конца транзакции, чтобы вкладки не создали дубликаты
         user = await session.scalar(
-            select(User).where(User.user_id == DEMO_USER_ID).with_for_update()
+            select(User)
+            .where(User.user_id == user_id)
+            .with_for_update()
         )
+
         if user is None:
-            raise ChatUserNotFoundError("Demo user not found")
-        # Для MVP получаем всю историю от старых сообщений к новым
-        messages = await get_user_messages(session, user_id=DEMO_USER_ID, limit=None)
-        # Первое приветствие сохраняем только для пустой переписки
+            raise ChatUserNotFoundError("User not found")
+
+        messages = await get_user_messages(
+            session,
+            user_id=user_id,
+            limit=None,
+        )
+
         if not messages:
             first_name = user.name.strip().split()[0]
-            # Получаем имена buddy и руководителя по ссылкам из профиля
-            buddy = await get_user_by_id(session, user_id=user.buddy_id) if user.buddy_id is not None else None
-            lead = await get_user_by_id(session, user_id=user.lead_id) if user.lead_id is not None else None
+
+            buddy = (
+                await get_user_by_id(session, user_id=user.buddy_id)
+                if user.buddy_id is not None else None
+            )
+
+            lead = (
+                await get_user_by_id(session, user_id=user.lead_id)
+                if user.lead_id is not None else None
+            )
+
             welcome = await create_message(
                 session,
-                user_id=DEMO_USER_ID,
+                user_id=user_id,
                 content=(
                     f"Привет, {first_name}! Добро пожаловать в команду!\n\n"
                     f"Твоя команда: {user.team or 'Пока не назначена'}.\n"
@@ -63,13 +91,13 @@ async def get_chat_history() -> list[dict]:
                 ),
                 role="assistant",
             )
+
             messages = [welcome]
-        # Преобразуем записи БД в формат сообщений frontend
+
         return [
             {
                 "id": str(message.message_id),
                 "text": message.content,
-                # Возвращаем сохранённые источники после перезагрузки страницы
                 "sources": message.sources,
                 "role": message.role,
                 "createdAt": message.created_at.isoformat(),
@@ -78,24 +106,24 @@ async def get_chat_history() -> list[dict]:
         ]
 
 
-async def reply_to_message(content: str) -> dict:
+async def reply_to_message(content: str, user_id: int) -> dict:
     content = content.strip()
 
     if not content:
         raise ValueError("Message cannot be empty")
 
-    # 1. Загружаем предыдущую историю из PostgreSQL
+    # Загружаем историю выбранного пользователя
     async with session_factory() as session:
         user = await session.scalar(
-            select(User).where(User.user_id == DEMO_USER_ID)
+            select(User).where(User.user_id == user_id)
         )
 
         if user is None:
-            raise ChatUserNotFoundError("Demo user not found")
+            raise ChatUserNotFoundError("User not found")
 
         messages = await get_user_messages(
             session,
-            user_id=DEMO_USER_ID,
+            user_id=user_id,
             limit=None,
         )
 
@@ -109,37 +137,37 @@ async def reply_to_message(content: str) -> dict:
             if message.role in {"user", "assistant"}
         ]
 
-    # 2. Передаём историю в LLM
+    # Передаём историю и ID выбранного пользователя в LLM
     result = await answer(
         question=content,
         history=history,
-        user_id=DEMO_USER_ID,
+        user_id=user_id,
     )
 
     reply = result["answer"]
     sources = result["sources"]
 
-    # 3. Сохраняем новый вопрос и ответ
+    # Сохраняем сообщения в историю выбранного пользователя
     async with session_factory.begin() as session:
         user = await session.scalar(
             select(User)
-            .where(User.user_id == DEMO_USER_ID)
+            .where(User.user_id == user_id)
             .with_for_update()
         )
 
         if user is None:
-            raise ChatUserNotFoundError("Demo user not found")
+            raise ChatUserNotFoundError("User not found")
 
         await create_message(
             session,
-            user_id=DEMO_USER_ID,
+            user_id=user_id,
             content=content,
             role="user",
         )
 
         await create_message(
             session,
-            user_id=DEMO_USER_ID,
+            user_id=user_id,
             content=reply,
             role="assistant",
             sources=sources,

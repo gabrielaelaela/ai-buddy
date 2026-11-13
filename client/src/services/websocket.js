@@ -11,13 +11,16 @@ export class WebSocketClient {
     this.onStatusChange = null;
   }
 
-  connect({ onMessage, onStatusChange }) {
+  connect({ userId, onMessage, onStatusChange }) {
     this.onMessage = onMessage;
     this.onStatusChange = onStatusChange;
 
     this.onStatusChange?.("connecting");
 
-    const socket = new WebSocket(WS_URL);
+    const socket = new WebSocket(
+      `${WS_URL}?user_id=${encodeURIComponent(userId)}`
+    );
+
     this.socket = socket;
 
     socket.onopen = () => {
