@@ -2,15 +2,23 @@ import "./Chat.css";
 
 function AgentStatus() {
     return (
-        <div className="agent-status">
-            <span>Думаю</span>
-            <span className="animate-dots text-3xl pb-3">
-                <span>.</span>
-                <span>.</span>
-                <span>.</span>
-            </span>
+        <div className="message message-assistant">
+            <div className="message-avatar">
+                <img src="bot-icon.svg" alt="AI" />
+            </div>
+
+            <div className="message-body">
+                <div className="message-content agent-status">
+                    <span>AI-buddy печатает</span>
+                    <span className="animate-dots">
+                        <span>.</span>
+                        <span>.</span>
+                        <span>.</span>
+                    </span>
+                </div>
+            </div>
         </div>
-    )
+    );
 }
 
 export default AgentStatus;

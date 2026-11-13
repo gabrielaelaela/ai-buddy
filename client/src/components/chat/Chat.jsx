@@ -39,7 +39,7 @@ function Chat({ messages, onSend, isWaiting, connectionStatus }) {
             </div>
 
             <div className='chat-messages' ref={messagesRef}>
-                <MessageList messages={messages} />
+                <MessageList messages={messages} isThinking={isWaiting} />
             </div>
 
             <ChatInput input={input} setInput={setInput} onSend={onSend} isWaiting={isWaiting || connectionStatus !== "connected"} />

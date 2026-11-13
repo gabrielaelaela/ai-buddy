@@ -521,3 +521,37 @@
     margin: 12px;
   }
 }
+
+.agent-status {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+}
+
+.animate-dots {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.animate-dots span {
+    animation: thinking-dots 1.4s infinite;
+    opacity: 0.2;
+}
+
+.animate-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.animate-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes thinking-dots {
+    0%, 60%, 100% {
+        opacity: 0.2;
+    }
+
+    30% {
+        opacity: 1;
+    }
+}

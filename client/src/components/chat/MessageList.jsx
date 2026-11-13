@@ -2,6 +2,7 @@
 import "./Chat.css";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import AgentStatus from "./AgentStatus";
 
 function removeSourcesSection(text) {
     if (!text) return "";
@@ -45,7 +46,7 @@ function Sources({ sources }) {
     );
 }
 
-function MessageList({ messages }) {
+function MessageList({ messages, isThinking }) {
     return (
         <div className="message-list">
             {messages.length === 0 ? (
@@ -66,17 +67,17 @@ function MessageList({ messages }) {
 
                         <div className="message-body">
                             
-                        <div className="message-content">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                {message.role === "assistant"
-                                    ? removeSourcesSection(message.text)
-                                    : message.text || ""}
-                            </ReactMarkdown>
+                            <div className="message-content">
+                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                    {message.role === "assistant"
+                                        ? removeSourcesSection(message.text)
+                                        : message.text || ""}
+                                </ReactMarkdown>
 
-                            {message.role === "assistant" && (
-                                <Sources sources={message.sources} />
-                            )}
-                        </div>
+                                {message.role === "assistant" && (
+                                    <Sources sources={message.sources} />
+                                )}
+                            </div>
 
                             <div className="message-time">
                                 {message.createdAt
@@ -93,6 +94,11 @@ function MessageList({ messages }) {
                     </div>
                 ))
             )}
+
+            
+                                
+            {isThinking && <AgentStatus />}
+
         </div>
     );
 }
