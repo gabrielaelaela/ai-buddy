@@ -12,6 +12,8 @@ function getInitials(fullName) {
 
 function Header({ employee }) {
 
+  console.log(employee);
+
   return (
     <header className="header">
       <div className="header-title">
@@ -31,7 +33,7 @@ function Header({ employee }) {
             {employee?.name ?? "Загрузка профиля…"}
           </span>
           <span className="profile-role">
-            Стажёр
+            {employee?.position ?? ""}
           </span>
         </div>
       </div>

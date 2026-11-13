@@ -1,4 +1,5 @@
 from src.agent.rag import answer
+from src.repositories.messages import get_user_messages
 
 """Generate a demo reply and atomically persist both chat messages."""
 
@@ -18,12 +19,18 @@ class ChatUserNotFoundError(Exception):
 
 
 async def get_chat_user() -> dict:
-    # Получаем имя текущего тестового пользователя для шапки сайта
+    # Получаем данные текущего тестового пользователя
     async with session_factory() as session:
         user = await get_user_by_id(session, user_id=DEMO_USER_ID)
+
         if user is None:
             raise ChatUserNotFoundError("Demo user not found")
-        return {"user_id": str(user.user_id), "name": user.name}
+
+        return {
+            "user_id": str(user.user_id),
+            "name": user.name,
+            "position": user.position,
+        }
 
 
 async def get_chat_history() -> list[dict]:
@@ -74,31 +81,70 @@ async def get_chat_history() -> list[dict]:
 
 async def reply_to_message(content: str) -> dict:
     content = content.strip()
+
     if not content:
         raise ValueError("Message cannot be empty")
 
-    result = answer(content)
-
-    reply = result["answer"]
-    sources = result["sources"]    
-    
-    
-    async with session_factory.begin() as session:
-        # Используем ту же блокировку, чтобы запись не обогнала создание приветствия
+    # 1. Загружаем предыдущую историю из PostgreSQL
+    async with session_factory() as session:
         user = await session.scalar(
-            select(User).where(User.user_id == DEMO_USER_ID).with_for_update()
+            select(User).where(User.user_id == DEMO_USER_ID)
         )
+
         if user is None:
             raise ChatUserNotFoundError("Demo user not found")
-        # Записываем сообщение пользователя
-        await create_message(
-            session, user_id=DEMO_USER_ID, content=content, role="user",
+
+        messages = await get_user_messages(
+            session,
+            user_id=DEMO_USER_ID,
+            limit=None,
         )
-        # Записываем ответ ассистента
+
+        history = [
+            {
+                "role": message.role,
+                "content": message.content,
+                "sources": message.sources or [],
+            }
+            for message in messages
+            if message.role in {"user", "assistant"}
+        ]
+
+    # 2. Передаём историю в LLM
+    result = answer(
+        question=content,
+        history=history,
+    )
+
+    reply = result["answer"]
+    sources = result["sources"]
+
+    # 3. Сохраняем новый вопрос и ответ
+    async with session_factory.begin() as session:
+        user = await session.scalar(
+            select(User)
+            .where(User.user_id == DEMO_USER_ID)
+            .with_for_update()
+        )
+
+        if user is None:
+            raise ChatUserNotFoundError("Demo user not found")
+
         await create_message(
-            session, user_id=DEMO_USER_ID, content=reply, role="assistant",
+            session,
+            user_id=DEMO_USER_ID,
+            content=content,
+            role="user",
+        )
+
+        await create_message(
+            session,
+            user_id=DEMO_USER_ID,
+            content=reply,
+            role="assistant",
             sources=sources,
         )
+
     return {
         "answer": reply,
         "sources": sources,

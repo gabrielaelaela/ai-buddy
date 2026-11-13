@@ -115,7 +115,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  width: 80%;
+  width: fit-content;
   max-width: 80%;
   min-width: 0;
 }
@@ -134,16 +134,19 @@
 
 .message-user {
   align-self: flex-end;
+  flex-direction: row-reverse;
 }
 
 .message-assistant {
   align-self: flex-start;
+  width: 80%;
+  max-width: 80%;
 }
 
 .message-body {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
 }
@@ -163,6 +166,8 @@
 
 .message-user .message-content {
   background: #DBF0FF;
+  padding-right: 24px;
+  min-width: 65px;
 }
 
 .message-assistant .message-content {
@@ -182,7 +187,7 @@
 .message-user .message-time {
   text-align: right;
   color: #0077D9;
-  margin-right: 5px;
+  margin-right: 7px;
 }
 
 .message-assistant .message-time {
@@ -499,13 +504,17 @@
 /* Mobile */
 
 @media (max-width: 768px) {
-  .chat-messages {
-    padding: 16px;
+  .message {
+    max-width: 95%;
   }
 
-  .message {
+  .message-assistant {
     width: 95%;
     max-width: 95%;
+  }
+
+  .chat-messages {
+    padding: 16px;
   }
 
   .chat-input-area {
