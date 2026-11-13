@@ -106,14 +106,5 @@
     "scope": "internship_candidate_information",
     "notes": "В корне видны README.md, Backend Bootcamp и Tech Internships. Внутри Tech Internships есть задания и разборы для прошлых наборов; репозиторий активно меняется.",
     "limitations": "Не все файлы и вложенные материалы были извлечены в этой итерации; необходима полная выгрузка репозитория."
-  },
-  {
-  "source_id": "internship_checklist",
-  "title": "Чек-лист стажёра",
-  "url": null,
-  "type": "xlsx",
-  "status": "internal",
-  "scope": "internship_onboarding",
-  "notes": "Внутренний чек-лист адаптации стажёров. Содержит задачи по неделям и месяцам, разделённые по направлениям и ролям."
-}
+  }
 ]

@@ -1,10 +1,9 @@
 """Async PostgreSQL connections and request-scoped sessions."""
 
 import os
-from collections.abc import AsyncIterator
 
 from sqlalchemy import URL
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 def database_url() -> URL:
@@ -23,19 +22,3 @@ def database_url() -> URL:
 engine = create_async_engine(database_url(), pool_pre_ping=True)
 # Фабрика выдаёт отдельные сессии и сохраняет доступ к полям после commit
 session_factory = async_sessionmaker(engine, expire_on_commit=False)
-
-
-async def get_session() -> AsyncIterator[AsyncSession]:
-    """Yield a session; callers explicitly commit successful writes.
-
-    On errors, roll back pending changes. Closing the session also rolls back
-    any uncommitted transaction and returns its connection to the pool.
-    """
-    async with session_factory() as session:
-        try:
-            # Передаём сессию обработчику; при выходе из блока она закроется
-            yield session
-        except Exception:
-            # Откатываем несохранённые изменения и передаём ошибку дальше
-            await session.rollback()
-            raise

@@ -1,7 +1,6 @@
 """Load demo profiles without touching messages or progress."""
 
 import json
-import logging
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -9,10 +8,8 @@ from sqlalchemy import text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database import session_factory
 from src.models import User
 
-logger = logging.getLogger(__name__)
 USERS_FILE = Path(__file__).resolve().parents[1] / "data" / "seed" / "users.json"
 
 
@@ -85,11 +82,3 @@ async def import_users(session: AsyncSession, users: list[DemoUser]) -> None:
             true
         )
     """))
-
-
-async def seed_demo_users() -> None:
-    # Проверяем файл до записи и импортируем все профили одной транзакцией
-    users = read_users()
-    async with session_factory.begin() as session:
-        await import_users(session, users)
-    logger.info("Imported %s demo user profiles", len(users))
