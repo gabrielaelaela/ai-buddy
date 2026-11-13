@@ -1,3 +1,4 @@
+
 .chat {
   flex: 1;
   min-width: 0;
@@ -8,6 +9,8 @@
   border-radius: 15px;
   background-color: #FFFFFF;
 }
+
+/* Header */
 
 .chat-header {
   display: flex;
@@ -58,25 +61,20 @@
   flex-shrink: 0;
 }
 
-/* Подключено */
 .connection-status.connected .status-indicator {
   background-color: #22c55e;
 }
 
-/* Нет подключения */
-.connection-status.disconnected .status-indicator {
-  background-color: #ef4444;
-}
-
-/* Ошибка */
+.connection-status.disconnected .status-indicator,
 .connection-status.error .status-indicator {
   background-color: #ef4444;
 }
 
-/* Подключение */
 .connection-status.connecting .status-indicator {
   background-color: #eab308;
 }
+
+/* Messages area */
 
 .chat-messages {
   flex: 1;
@@ -106,6 +104,7 @@
   flex-direction: column;
   gap: 20px;
   width: 100%;
+  min-width: 0;
 }
 
 .message-list h2 {
@@ -116,7 +115,9 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  width: 80%;
   max-width: 80%;
+  min-width: 0;
 }
 
 .message-avatar {
@@ -139,15 +140,25 @@
   align-self: flex-start;
 }
 
+.message-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .message-content {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   padding: 12px 16px;
   border-radius: 12px;
   background: #f0f0f0;
   overflow-wrap: anywhere;
-  white-space: pre-wrap;
-
   font-size: 14px;
-  line-height: 1.6; 
+  line-height: 1.7;
+  color: #273444;
 }
 
 .message-user .message-content {
@@ -157,19 +168,15 @@
 .message-assistant .message-content {
   background: #F3F5F8;
   margin-left: 7px;
-}
-
-.message-body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+  width: calc(100% - 7px);
 }
 
 .message-time {
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.4;
   color: #6B7280;
   margin-top: 4px;
-  padding: 0 4px;
+  padding: 0 10px;
 }
 
 .message-user .message-time {
@@ -180,14 +187,251 @@
 
 .message-assistant .message-time {
   text-align: left;
-  margin-left: 20px;
+  margin-left: 7px;
 }
+
+/* Markdown: paragraphs */
+
+.message-content p {
+  margin: 0 0 12px;
+}
+
+.message-content p:last-child {
+  margin-bottom: 0;
+}
+
+/* Markdown: headings */
+
+.message-content h1,
+.message-content h2,
+.message-content h3,
+.message-content h4 {
+  color: #172B4D;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 18px 0 10px;
+}
+
+.message-content h1 {
+  font-size: 20px;
+}
+
+.message-content h2 {
+  font-size: 18px;
+}
+
+.message-content h3 {
+  font-size: 16px;
+}
+
+.message-content h4 {
+  font-size: 14px;
+}
+
+.message-content > :first-child {
+  margin-top: 0;
+}
+
+/* Markdown: bold and italic */
+
+.message-content strong {
+  font-weight: 600;
+  color: #172B4D;
+}
+
+.message-content em {
+  font-style: italic;
+}
+
+/* Markdown: lists */
+
+.message-content ul,
+.message-content ol {
+  padding-left: 24px;
+  margin: 10px 0 14px;
+}
+
+.message-content li {
+  padding-left: 4px;
+  margin-bottom: 7px;
+}
+
+.message-content li:last-child {
+  margin-bottom: 0;
+}
+
+.message-content li::marker {
+  color: #6484C5;
+}
+
+.message-content li ul,
+.message-content li ol {
+  margin: 7px 0;
+}
+
+/* Markdown: links */
+
+.message-content a {
+  color: #5579BD;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.message-content a:hover {
+  text-decoration: underline;
+}
+
+/* Markdown: blockquotes */
+
+.message-content blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  border-left: 3px solid #8BA5D8;
+  background: #F5F7FB;
+  color: #596579;
+  border-radius: 0 8px 8px 0;
+}
+
+.message-content blockquote p {
+  margin-bottom: 0;
+}
+
+/* Markdown: horizontal line */
+
+.message-content hr {
+  border: none;
+  border-top: 1px solid #E5EAF0;
+  margin: 18px 0;
+}
+
+/* Markdown: tables */
+
+.message-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 13px;
+  display: block;
+  overflow-x: auto;
+}
+
+.message-content th,
+.message-content td {
+  border: 1px solid #E2E8F0;
+  padding: 9px 12px;
+  text-align: left;
+}
+
+.message-content th {
+  background: #F5F7FB;
+  font-weight: 600;
+  color: #172B4D;
+}
+
+/* Markdown: inline code */
+
+.message-content code {
+  background: #E9EDF3;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: Consolas, monospace;
+}
+
+/* Markdown: code blocks */
+
+.message-content pre {
+  box-sizing: border-box;
+  background: #E9EDF3;
+  padding: 14px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 12px 0;
+  max-width: 100%;
+}
+
+.message-content pre code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Markdown: strikethrough */
+
+.message-content del {
+  color: #7B8492;
+}
+
+
+/* Sources */
+
+.message-sources {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #DFE5EC;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.sources-title {
+  font-weight: 600;
+  color: #172B4D;
+  margin-bottom: 6px;
+  font-size: inherit;
+}
+
+.sources-list {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.sources-list li {
+  margin-bottom: 5px;
+  padding-left: 4px;
+  line-height: inherit;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sources-list li::marker {
+  color: #6484C5;
+}
+
+.sources-list a {
+  color: #5579BD;
+  text-decoration: none;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sources-list a:hover {
+  text-decoration: underline;
+}
+
+.source-link-icon {
+  font-size: inherit;
+  color: #94A3B8;
+}
+
+.source-name {
+  color: inherit;
+  font-size: inherit;
+}
+
+
+/* Input area */
 
 .chat-input-area {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 8px;
+  padding: 8px;
   border: 1px solid #ddd;
   border-radius: 16px;
   margin: 16px 24px;
@@ -248,4 +492,21 @@
 
 #submit-button {
   background-color: #009CF7;
+}
+
+/* Mobile */
+
+@media (max-width: 768px) {
+  .chat-messages {
+    padding: 16px;
+  }
+
+  .message {
+    width: 95%;
+    max-width: 95%;
+  }
+
+  .chat-input-area {
+    margin: 12px;
+  }
 }
