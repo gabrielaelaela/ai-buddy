@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 
 class GroundedAnswer(BaseModel):
-    # Модель возвращает только ответ и ID использованных фрагментов, без URL
+    # Модель возвращает ответ и ID использованных источников.
     model_config = ConfigDict(extra="forbid", strict=True)
 
     answer: str = Field(min_length=1)
@@ -298,6 +298,10 @@ async def answer(
     ]
     # Модель выбирает инструменты; каждый доступен не более одного раза на сообщение
     available = {tool["function"]["name"]: tool for tool in TOOLS}
+    
+    # Статьи Habr, полученные в результате вызова инструмента.
+    habr_articles = {}
+    
     for _ in range(2):
         if not available:
             break
@@ -314,7 +318,19 @@ async def answer(
             if call.function.name not in available:
                 result = {"error": "Tool is unavailable or already called"}
             else:
-                result = await execute_tool(call.function.name, call.function.arguments, user_id=user_id)
+                result = await execute_tool(
+                    call.function.name,
+                    call.function.arguments,
+                    user_id=user_id
+                )
+
+                if call.function.name == "search_habr_articles" and isinstance(result, dict):
+                    for article in result.get("articles", []):
+                        article_id = article.get("id")
+
+                        if isinstance(article_id, str):
+                            habr_articles[article_id] = article
+
                 available.pop(call.function.name)
             messages.append({
                 "role": "tool", "tool_call_id": call.id,
@@ -350,19 +366,50 @@ async def answer(
             "sources": []
         }
 
-    known_ids = {f"chunk_{i}" for i in range(1, len(chunks) + 1)}
+        # Разделяем ID фрагментов ChromaDB и статей Habr.
+    known_chunk_ids = {
+        f"chunk_{i}"
+        for i in range(1, len(chunks) + 1)
+    }
+
+    known_habr_ids = set(habr_articles.keys())
     used_ids = set(parsed.used_chunk_ids)
 
-    if used_ids - known_ids:
-        logger.warning("Ignored unknown chunk IDs in model answer")
+    unknown_ids = used_ids - known_chunk_ids - known_habr_ids
 
+    if unknown_ids:
+        logger.warning("Ignored unknown source IDs in model answer")
+
+    # Собираем использованные фрагменты ChromaDB.
     used_chunks = [
         chunk
         for i, chunk in enumerate(chunks, start=1)
         if f"chunk_{i}" in used_ids
     ]
 
+    sources = _collect_sources(used_chunks)
+
+    # Добавляем использованные статьи Habr.
+    added_habr_ids = set()
+
+    for article_id in parsed.used_chunk_ids:
+        if article_id not in habr_articles:
+            continue
+
+        if article_id in added_habr_ids:
+            continue
+
+        article = habr_articles[article_id]
+
+        sources.append({
+            "title": article["title"],
+            "url": article["url"],
+            "source_type": "habr",
+        })
+
+        added_habr_ids.add(article_id)
+
     return {
         "answer": parsed.answer.strip(),
-        "sources": _collect_sources(used_chunks),
+        "sources": sources,
     }
