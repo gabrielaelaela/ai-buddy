@@ -1,10 +1,37 @@
 
 services:
+  db:
+    image: postgres:17
+    container_name: ai-buddy-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    restart: unless-stopped
+
   server:
     build:
       context: ./server
       dockerfile: Dockerfile
     container_name: ai-buddy-server
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
     volumes:
@@ -13,10 +40,10 @@ services:
       - ./server/migrations:/app/migrations
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/')"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 12
-      start_period: 60s
+      retries: 10
+      start_period: 20s
     restart: unless-stopped
 
   client:
@@ -30,8 +57,12 @@ services:
       - ./client:/app
       - /app/node_modules
     environment:
-      - CHOKIDAR_USEPOLLING=true
+      CHOKIDAR_USEPOLLING: "true"
     command: npm run dev -- --host 0.0.0.0 --port 8080 --strictPort
     depends_on:
-      - server
+      server:
+        condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  postgres_data:
