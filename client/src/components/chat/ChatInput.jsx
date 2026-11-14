@@ -44,10 +44,6 @@ function ChatInput({ input, setInput, onSend, isWaiting }) {
     return (
         <div>
             <form className="chat-input-area" onSubmit={sendHandler}>
-                <button id="file-button" type="button">
-                    <img src="paperclip.svg" />
-                </button>
-
                 <textarea
                     ref={textareaRef}
                     value={input}
