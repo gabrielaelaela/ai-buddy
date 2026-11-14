@@ -8,10 +8,12 @@ import xml.etree.ElementTree as ET
 
 import httpx
 from bs4 import BeautifulSoup
+from sqlalchemy import select
 
 from src.database import session_factory
 from src.repositories.users import get_user_by_id
 from src.services.checklists import get_user_checklists
+from src.models import User
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +36,24 @@ TOOLS = [
                 "Получить актуальный профиль текущего пользователя: имя, "
                 "должность, отдел, команда, бадди и руководитель. "
                 "Вызывай для персональных вопросов. Не принимает user_id."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_my_team",
+            "description": (
+                "Получить состав команды текущего пользователя: "
+                "имена сотрудников, должности и отделы. "
+                "Вызывай, когда пользователь спрашивает о своей команде "
+                "или коллегах из своей команды. Не принимает user_id."
             ),
             "parameters": {
                 "type": "object",
@@ -197,6 +217,43 @@ async def get_my_profile(*, user_id: int) -> dict:
             "lead": lead.name if lead else None,
         }
 
+async def get_my_team(*, user_id: int) -> dict:
+    """Получает состав команды текущего пользователя."""
+
+    async with session_factory() as session:
+        current_user = await get_user_by_id(
+            session,
+            user_id=user_id,
+        )
+
+        if current_user is None:
+            return {"error": "Current user not found"}
+
+        if not current_user.team:
+            return {
+                "team": None,
+                "members": [],
+            }
+
+        result = await session.execute(
+            select(User)
+            .where(User.team == current_user.team)
+            .order_by(User.name)
+        )
+
+        members = result.scalars().all()
+
+        return {
+            "team": current_user.team,
+            "members": [
+                {
+                    "name": member.name,
+                    "position": member.position,
+                    "department": member.department,
+                }
+                for member in members
+            ],
+        }
 
 async def get_my_checklists(*, user_id: int) -> dict:
     return {
@@ -454,6 +511,7 @@ async def execute_tool(
         "get_my_profile": get_my_profile,
         "get_my_checklists": get_my_checklists,
         "search_habr_articles": search_habr_articles,
+        "get_my_team": get_my_team,
     }
 
     if name not in handlers:
@@ -467,7 +525,7 @@ async def execute_tool(
     if not isinstance(params, dict):
         return {"error": "Arguments must be a JSON object"}
 
-    if name in {"get_my_profile", "get_my_checklists"}:
+    if name in {"get_my_profile", "get_my_checklists", "get_my_team",}:
         if params != {}:
             return {"error": "This tool accepts no arguments"}
 
