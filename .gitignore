@@ -22,3 +22,27 @@ Thumbs.db
 
 
 chroma_db/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Pytest
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+pytestdebug.log
+
+# Test artifacts
+test-results/
+junit.xml
+
+# Python coverage reports
+coverage.xml
