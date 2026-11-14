@@ -14,6 +14,13 @@ from src.database import session_factory
 from src.repositories.users import get_user_by_id
 from src.services.checklists import get_user_checklists
 from src.models import User
+from src.services.access_service import (
+    request_access as create_access_request,
+    get_access_request_status,
+    get_my_access_requests,
+    UnsupportedServiceError,
+    AccessRequestNotFoundError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -105,6 +112,72 @@ TOOLS = [
                     },
                 },
                 "required": ["query"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    
+    {
+        "type": "function",
+        "function": {
+            "name": "request_access",
+            "description": (
+                "Создать заявку на доступ к Confluence или Jira "
+                "для текущего пользователя. Вызывай, когда пользователь "
+                "просит запросить или оформить доступ. "
+                "Не утверждай, что доступ уже предоставлен."
+                "Если заявка на этот сервис уже существует "
+                "со статусом pending или approved, повторную "
+                "заявку не создавай. Сообщи пользователю "
+                "о существующей заявке и её статусе."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "service": {
+                        "type": "string",
+                        "enum": ["confluence", "jira"],
+                        "description": "Сервис, к которому нужен доступ."
+                    }
+                },
+                "required": ["service"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_access_status",
+            "description": (
+                "Проверить статус собственной заявки "
+                "на доступ к Confluence или Jira."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "request_id": {
+                        "type": "string",
+                        "description": "ID заявки."
+                    }
+                },
+                "required": ["request_id"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_my_access_requests",
+            "description": (
+                "Получить список собственных заявок "
+                "на доступ к корпоративным сервисам."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": [],
                 "additionalProperties": False,
             },
         },
@@ -512,6 +585,9 @@ async def execute_tool(
         "get_my_checklists": get_my_checklists,
         "search_habr_articles": search_habr_articles,
         "get_my_team": get_my_team,
+        "request_access": create_access_request,
+        "get_access_status": get_access_request_status,
+        "get_my_access_requests": get_my_access_requests,
     }
 
     if name not in handlers:
@@ -548,5 +624,60 @@ async def execute_tool(
             query=query,
             limit=limit,
         )
+    
+    
+    if name == "request_access":
+        if set(params) != {"service"}:
+            return {"error": "Expected service argument"}
+
+        service = params.get("service")
+
+        if not isinstance(service, str):
+            return {"error": "service must be a string"}
+
+        try:
+            result = await create_access_request(
+                user_id=user_id,
+                service=service,
+            )
+            return {
+                "success": True,
+                **result,
+            }
+        except UnsupportedServiceError as error:
+            return {"error": str(error)}
+
+    if name == "get_access_status":
+        if set(params) != {"request_id"}:
+            return {"error": "Expected request_id argument"}
+
+        request_id = params.get("request_id")
+
+        if not isinstance(request_id, str):
+            return {"error": "request_id must be a string"}
+
+        try:
+            request = await get_access_request_status(
+                user_id=user_id,
+                request_id=request_id,
+            )
+            return {
+                "success": True,
+                "request": request,
+            }
+        except AccessRequestNotFoundError:
+            return {"error": "Access request not found"}
+
+    if name == "get_my_access_requests":
+        if params != {}:
+            return {"error": "This tool accepts no arguments"}
+
+        requests = await get_my_access_requests(user_id=user_id)
+
+        return {
+            "success": True,
+            "requests": requests,
+        }
+
 
     return {"error": "Unknown tool"}

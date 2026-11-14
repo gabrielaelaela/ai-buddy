@@ -1,0 +1,28 @@
+{
+  "requests": [
+    {
+      "id": "REQ-002",
+      "user_id": 2,
+      "service": "jira",
+      "status": "approved",
+      "created_at": "2026-11-13T12:00:00",
+      "updated_at": "2026-11-14T10:00:00"
+    },
+    {
+      "id": "REQ-B511CAC6",
+      "user_id": 1,
+      "service": "jira",
+      "status": "approved",
+      "created_at": "2026-11-14T20:51:35.326025+00:00",
+      "updated_at": "2026-11-14T20:51:35.326025+00:00"
+    },
+    {
+      "id": "REQ-5D3F7545",
+      "user_id": 1,
+      "service": "confluence",
+      "status": "pending",
+      "created_at": "2026-11-14T20:59:30.951253+00:00",
+      "updated_at": "2026-11-14T20:59:30.951253+00:00"
+    }
+  ]
+}
