@@ -25,7 +25,7 @@ function Header({ employee, onLogout }) {
 
       <div className="header-profile">
         <div className={`profile-avatar ${avatarClass}`}>
-          {employee ? getInitials(employee.name) : "…"}
+          {employee?.name?.trim() ? getInitials(employee.name) : "…"}
         </div>
 
         <div className="profile-info">

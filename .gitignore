@@ -46,3 +46,10 @@ junit.xml
 
 # Python coverage reports
 coverage.xml
+
+# Vitest
+client/coverage/
+client/.vitest/
+
+# Test results
+client/test-results/
