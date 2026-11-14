@@ -904,3 +904,466 @@ async def test_execute_tool_habr_uses_default_limit(monkeypatch):
         query="Python",
         limit=5,
     )
+    
+
+# ---------------------------------------------------------------------
+# request_access
+# ---------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_execute_tool_request_access_success(monkeypatch):
+    expected = {
+        "request": {
+            "id": "REQ-12345678",
+            "user_id": 42,
+            "service": "jira",
+            "status": "pending",
+        },
+        "created": True,
+    }
+
+    handler = AsyncMock(return_value=expected)
+
+    monkeypatch.setattr(
+        tools,
+        "create_access_request",
+        handler,
+    )
+
+    result = await tools.execute_tool(
+        "request_access",
+        '{"service": "jira"}',
+        user_id=42,
+    )
+
+    assert result == {
+        "success": True,
+        **expected,
+    }
+
+    handler.assert_awaited_once_with(
+        user_id=42,
+        service="jira",
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        "{}",
+        '{"unexpected": "jira"}',
+        '{"service": "jira", "user_id": 100}',
+    ],
+)
+async def test_execute_tool_request_access_requires_exact_arguments(
+    arguments,
+):
+    result = await tools.execute_tool(
+        "request_access",
+        arguments,
+        user_id=42,
+    )
+
+    assert result == {"error": "Expected service argument"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "service",
+    [
+        123,
+        True,
+        False,
+        None,
+        [],
+        {},
+    ],
+)
+async def test_execute_tool_request_access_requires_string_service(
+    service,
+):
+    result = await tools.execute_tool(
+        "request_access",
+        json.dumps({"service": service}),
+        user_id=42,
+    )
+
+    assert result == {"error": "service must be a string"}
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_request_access_handles_unsupported_service(
+    monkeypatch,
+):
+    handler = AsyncMock(
+        side_effect=tools.UnsupportedServiceError(
+            "Service 'github' is not supported"
+        )
+    )
+
+    monkeypatch.setattr(
+        tools,
+        "create_access_request",
+        handler,
+    )
+
+    result = await tools.execute_tool(
+        "request_access",
+        '{"service": "github"}',
+        user_id=42,
+    )
+
+    assert result == {
+        "error": "Service 'github' is not supported"
+    }
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_request_access_returns_existing_request(
+    monkeypatch,
+):
+    existing_request = {
+        "id": "REQ-12345678",
+        "user_id": 42,
+        "service": "jira",
+        "status": "pending",
+    }
+
+    handler = AsyncMock(
+        return_value={
+            "request": existing_request,
+            "created": False,
+        }
+    )
+
+    monkeypatch.setattr(
+        tools,
+        "create_access_request",
+        handler,
+    )
+
+    result = await tools.execute_tool(
+        "request_access",
+        '{"service": "jira"}',
+        user_id=42,
+    )
+
+    assert result["success"] is True
+    assert result["created"] is False
+    assert result["request"] == existing_request
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_request_access_propagates_unexpected_error(
+    monkeypatch,
+):
+    handler = AsyncMock(
+        side_effect=RuntimeError("Database unavailable")
+    )
+
+    monkeypatch.setattr(
+        tools,
+        "create_access_request",
+        handler,
+    )
+
+    with pytest.raises(RuntimeError, match="Database unavailable"):
+        await tools.execute_tool(
+            "request_access",
+            '{"service": "jira"}',
+            user_id=42,
+        )
+
+    handler.assert_awaited_once_with(
+        user_id=42,
+        service="jira",
+    )
+
+
+# ---------------------------------------------------------------------
+# get_access_status
+# ---------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_execute_tool_get_access_status_success(monkeypatch):
+    expected = {
+        "id": "REQ-12345678",
+        "user_id": 42,
+        "service": "jira",
+        "status": "pending",
+    }
+
+    handler = AsyncMock(return_value=expected)
+
+    monkeypatch.setattr(
+        tools,
+        "get_access_request_status",
+        handler,
+    )
+
+    result = await tools.execute_tool(
+        "get_access_status",
+        '{"request_id": "REQ-12345678"}',
+        user_id=42,
+    )
+
+    assert result == {
+        "success": True,
+        "request": expected,
+    }
+
+    handler.assert_awaited_once_with(
+        user_id=42,
+        request_id="REQ-12345678",
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        "{}",
+        '{"request_id": "REQ-12345678", "user_id": 100}',
+        '{"id": "REQ-12345678"}',
+    ],
+)
+async def test_execute_tool_get_access_status_requires_exact_arguments(
+    arguments,
+):
+    result = await tools.execute_tool(
+        "get_access_status",
+        arguments,
+        user_id=42,
+    )
+
+    assert result == {"error": "Expected request_id argument"}
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_get_access_status_requires_string_id():
+    result = await tools.execute_tool(
+        "get_access_status",
+        '{"request_id": 123}',
+        user_id=42,
+    )
+
+    assert result == {"error": "request_id must be a string"}
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_get_access_status_not_found(monkeypatch):
+    handler = AsyncMock(
+        side_effect=tools.AccessRequestNotFoundError()
+    )
+
+    monkeypatch.setattr(
+        tools,
+        "get_access_request_status",
+        handler,
+    )
+
+    result = await tools.execute_tool(
+        "get_access_status",
+        '{"request_id": "REQ-UNKNOWN"}',
+        user_id=42,
+    )
+
+    assert result == {"error": "Access request not found"}
+
+
+# ---------------------------------------------------------------------
+# get_my_access_requests
+# ---------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_execute_tool_get_my_access_requests_success(monkeypatch):
+    expected = [
+        {"id": "REQ-12345678", "service": "jira"},
+        {"id": "REQ-87654321", "service": "confluence"},
+    ]
+
+    handler = AsyncMock(return_value=expected)
+
+    monkeypatch.setattr(
+        tools,
+        "get_my_access_requests",
+        handler,
+    )
+
+    result = await tools.execute_tool(
+        "get_my_access_requests",
+        "{}",
+        user_id=42,
+    )
+
+    assert result == {
+        "success": True,
+        "requests": expected,
+    }
+
+    handler.assert_awaited_once_with(user_id=42)
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_get_my_access_requests_rejects_arguments():
+    result = await tools.execute_tool(
+        "get_my_access_requests",
+        '{"user_id": 100}',
+        user_id=42,
+    )
+
+    assert result == {
+        "error": "This tool accepts no arguments"
+    }
+
+
+# ---------------------------------------------------------------------
+# get_my_team
+# ---------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_get_my_team_user_not_found(monkeypatch):
+    get_user_mock = AsyncMock(return_value=None)
+
+    monkeypatch.setattr(
+        tools,
+        "session_factory",
+        lambda: FakeSessionContext(),
+    )
+    monkeypatch.setattr(
+        tools,
+        "get_user_by_id",
+        get_user_mock,
+    )
+
+    result = await tools.get_my_team(user_id=42)
+
+    assert result == {"error": "Current user not found"}
+    get_user_mock.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_get_my_team_without_team(monkeypatch):
+    user = make_user(team=None)
+
+    monkeypatch.setattr(
+        tools,
+        "session_factory",
+        lambda: FakeSessionContext(),
+    )
+    monkeypatch.setattr(
+        tools,
+        "get_user_by_id",
+        AsyncMock(return_value=user),
+    )
+
+    result = await tools.get_my_team(user_id=42)
+
+    assert result == {
+        "team": None,
+        "members": [],
+    }
+
+
+@pytest.mark.asyncio
+async def test_get_my_team_returns_members(monkeypatch):
+    user = make_user(team="Backend")
+
+    members = [
+        make_user(
+            name="Анна",
+            position="QA Engineer",
+            department="IT",
+        ),
+        make_user(
+            name="Иван",
+            position="Developer",
+            department="IT",
+        ),
+    ]
+
+    class FakeScalars:
+        def all(self):
+            return members
+
+    class FakeResult:
+        def scalars(self):
+            return FakeScalars()
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def execute(self, query):
+            return FakeResult()
+
+    monkeypatch.setattr(
+        tools,
+        "session_factory",
+        FakeSession,
+    )
+    monkeypatch.setattr(
+        tools,
+        "get_user_by_id",
+        AsyncMock(return_value=user),
+    )
+
+    result = await tools.get_my_team(user_id=42)
+
+    assert result == {
+        "team": "Backend",
+        "members": [
+            {
+                "name": "Анна",
+                "position": "QA Engineer",
+                "department": "IT",
+            },
+            {
+                "name": "Иван",
+                "position": "Developer",
+                "department": "IT",
+            },
+        ],
+    }
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_calls_get_my_team(monkeypatch):
+    expected = {
+        "team": "Backend",
+        "members": [],
+    }
+
+    handler = AsyncMock(return_value=expected)
+
+    monkeypatch.setattr(
+        tools,
+        "get_my_team",
+        handler,
+    )
+
+    result = await tools.execute_tool(
+        "get_my_team",
+        "{}",
+        user_id=42,
+    )
+
+    assert result == expected
+    handler.assert_awaited_once_with(user_id=42)
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_get_my_team_rejects_arguments():
+    result = await tools.execute_tool(
+        "get_my_team",
+        '{"user_id": 100}',
+        user_id=42,
+    )
+
+    assert result == {
+        "error": "This tool accepts no arguments"
+    }
