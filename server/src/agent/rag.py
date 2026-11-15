@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 import chromadb
-from openai import AsyncOpenAI, LengthFinishReasonError, ContentFilterFinishReasonError
+from openai import AsyncOpenAI, OpenAIError, LengthFinishReasonError, ContentFilterFinishReasonError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .config import (
@@ -20,6 +20,7 @@ from .config import (
 
 from .knowledge import load_documents
 from .tools import TOOLS, execute_tool
+from .time_off import today_moscow
 
 logger = logging.getLogger(__name__)
 
@@ -253,6 +254,27 @@ def _prepare_history(history: list[dict] | None) -> list[dict]:
     return prepared
 
 
+def _time_off_operation_summary(name: str, result: dict) -> str | None:
+    """Сохраняем результат операции независимо от последующего ответа LLM."""
+    if name not in {"create_time_off_request", "cancel_time_off_request"}:
+        return None
+    request = result.get("data") if result.get("success") else result.get("request")
+    if isinstance(request, dict):
+        statuses = {
+            "pending": "ожидает рассмотрения", "approved": "согласована",
+            "rejected": "отклонена", "cancelled": "отменена",
+        }
+        prefix = "Заявка уже существует" if result.get("already_exists") else (
+            "Заявка создана" if name == "create_time_off_request" else "Заявка отменена"
+        )
+        return f"{prefix}: {request['date']}. Статус: {statuses.get(request['status'], request['status'])}."
+    # При сетевом сбое операция могла выполниться, даже если ответ не получен.
+    return (
+        "Не удалось подтвердить результат создания или отмены заявки. "
+        "Проверь актуальный список заявок перед повторной попыткой."
+    )
+
+
 async def answer(
     question: str,
     history: list[dict] | None = None,
@@ -289,6 +311,8 @@ async def answer(
         "\n\n---\n\n".join(context_parts)
     )
 
+    system_prompt += f"\nТекущая дата в Москве (Europe/Moscow): {today_moscow().isoformat()}."
+
     # Передаём предыдущие сообщения и в выбор инструментов, и в итоговый ответ
     prepared_history = _prepare_history(history)
     messages = [
@@ -296,19 +320,34 @@ async def answer(
         *prepared_history,
         {"role": "user", "content": question},
     ]
-    # Модель выбирает инструменты; каждый доступен не более одного раза на сообщение
+    # Модель может повторно вызывать инструменты, например для отмены нескольких заявок
     available = {tool["function"]["name"]: tool for tool in TOOLS}
     
     # Статьи Habr, полученные в результате вызова инструмента.
     habr_articles = {}
+    operation_results = []
+    confirmation_questions = []
+    preparation_errors = []
     
-    for _ in range(2):
+    # Ограничиваем число проходов, чтобы агент не зацикливался
+    for _ in range(6):
         if not available:
             break
-        selection = await client.chat.completions.create(
-            model=CHAT_MODEL, messages=messages,
-            tools=list(available.values()), tool_choice="auto", temperature=0.2,
-        )
+        try:
+            selection = await client.chat.completions.create(
+                model=CHAT_MODEL, messages=messages,
+                tools=list(available.values()), tool_choice="auto", temperature=0.2,
+            )
+        except OpenAIError:
+            if not (operation_results or confirmation_questions):
+                raise
+            logger.exception("AI request failed after time-off operations")
+            return {
+                "answer": "\n\n".join(operation_results + preparation_errors + confirmation_questions + [
+                    "Не удалось завершить обработку всего сообщения. Проверь актуальный список заявок."
+                ]),
+                "sources": [],
+            }
         message = selection.choices[0].message
         if not message.tool_calls:
             break
@@ -316,13 +355,28 @@ async def answer(
         messages.append(message.model_dump(exclude_none=True))
         for call in message.tool_calls:
             if call.function.name not in available:
-                result = {"error": "Tool is unavailable or already called"}
+                result = {"error": "Tool is unavailable"}
             else:
                 result = await execute_tool(
                     call.function.name,
                     call.function.arguments,
-                    user_id=user_id
+                    user_id=user_id,
                 )
+
+                summary = _time_off_operation_summary(call.function.name, result)
+                if summary:
+                    operation_results.append(summary)
+
+                # Выполняем весь набор вызовов, прежде чем показать вопросы по датам.
+                if call.function.name == "prepare_time_off_request" and result.get("confirmation_question"):
+                    confirmation_questions.append(result["confirmation_question"])
+                elif call.function.name == "prepare_time_off_request":
+                    if result.get("already_exists"):
+                        preparation_errors.append(
+                            f"На {result['request']['date']} уже есть активная заявка."
+                        )
+                    elif result.get("error"):
+                        preparation_errors.append(result["error"])
 
                 if call.function.name == "search_habr_articles" and isinstance(result, dict):
                     for article in result.get("articles", []):
@@ -331,7 +385,6 @@ async def answer(
                         if isinstance(article_id, str):
                             habr_articles[article_id] = article
 
-                available.pop(call.function.name)
             messages.append({
                 "role": "tool", "tool_call_id": call.id,
                 "content": json.dumps(result, ensure_ascii=False),
@@ -357,7 +410,21 @@ async def answer(
         )
         parsed = None
 
+    except OpenAIError:
+        if not (operation_results or confirmation_questions):
+            raise
+        logger.exception("AI response failed after time-off operations")
+        return {
+            "answer": "\n\n".join(operation_results + preparation_errors + confirmation_questions),
+            "sources": [],
+        }
+
     if parsed is None or not parsed.answer.strip():
+        if operation_results or confirmation_questions:
+            return {
+                "answer": "\n\n".join(operation_results + preparation_errors + confirmation_questions),
+                "sources": [],
+            }
         return {
             "answer": (
                 "Не получилось сформировать ответ. "

@@ -1,5 +1,5 @@
 
-"""Read-only tools scoped to the user selected by the server."""
+"""Tools scoped to the user selected by the server."""
 import asyncio
 import json
 import logging
@@ -10,6 +10,7 @@ import httpx
 from bs4 import BeautifulSoup
 from sqlalchemy import select
 
+from .time_off import execute_time_off_tool
 from src.database import session_factory
 from src.repositories.users import get_user_by_id
 from src.services.checklists import get_user_checklists
@@ -35,6 +36,87 @@ HABR_HEADERS = {
 }
 
 TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "get_my_time_off_requests",
+            "description": (
+                "Получить собственные заявки на отгул с датами и статусами: "
+                "только неотменённые, на сегодня и будущие даты по Москве. "
+                "Не принимает user_id."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "prepare_time_off_request",
+            "description": (
+                "Проверить отгул на дату и запросить подтверждение. "
+                "Самостоятельно переведи дату пользователя в YYYY-MM-DD. "
+                "Заявка ещё не создаётся."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "description": "Дата отгула YYYY-MM-DD",
+                    },
+                },
+                "required": ["date"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_time_off_request",
+            "description": (
+                "Создать отгул только после отдельного подтверждения "
+                "предыдущего вопроса с точной датой."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string",
+                        "description": "Подтверждённая дата YYYY-MM-DD",
+                    },
+                },
+                "required": ["date"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "cancel_time_off_request",
+            "description": (
+                "Отменить собственную заявку, только если она ожидает рассмотрения. "
+                "ID возьми из списка собственных заявок."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "request_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                    },
+                },
+                "required": ["request_id"],
+                "additionalProperties": False,
+            },
+        },
+    },
     {
         "type": "function",
         "function": {
@@ -580,6 +662,22 @@ async def execute_tool(
     *,
     user_id: int,
 ) -> dict:
+    if name in {
+        "get_my_time_off_requests",
+        "prepare_time_off_request",
+        "create_time_off_request",
+        "cancel_time_off_request",
+    }:
+        try:
+            params = json.loads(arguments)
+        except (ValueError, TypeError):
+            return {"error": "Invalid JSON arguments"}
+        if not isinstance(params, dict):
+            return {"error": "Arguments must be a JSON object"}
+        return await execute_time_off_tool(
+            name, params, user_id=user_id,
+        )
+
     handlers = {
         "get_my_profile": get_my_profile,
         "get_my_checklists": get_my_checklists,

@@ -2,6 +2,7 @@
 import logging
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from openai import OpenAIError
 from sqlalchemy.exc import SQLAlchemyError
 
 from src.services.chat import (
@@ -114,6 +115,14 @@ async def websocket_chat(websocket: WebSocket):
                 await websocket.send_json({
                     "type": "error",
                     "error": "Could not save messages",
+                })
+                continue
+
+            except OpenAIError:
+                logger.exception("AI request failed while processing chat message")
+                await websocket.send_json({
+                    "type": "error",
+                    "error": "Не удалось получить ответ AI. Попробуй ещё раз.",
                 })
                 continue
 
