@@ -20,7 +20,7 @@ function Authorization({ onSelectUser }) {
     async function fetchUsers() {
       try {
         const response = await fetch(
-          `http://${window.location.hostname}:8000/api/users`
+          `http://${window.location.hostname}:${import.meta.env.VITE_API_PORT || "8000"}/api/users`
         );
 
         if (!response.ok) {

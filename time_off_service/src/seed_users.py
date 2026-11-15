@@ -1,4 +1,4 @@
-"""Load the same users and their leads as AI Buddy, from a local JSON copy."""
+"""Load the same users and their buddy/lead relationships as AI Buddy, from a local JSON copy."""
 
 import json
 from pathlib import Path
@@ -16,6 +16,7 @@ class SeedUser(BaseModel):
     model_config = ConfigDict(strict=True, extra="ignore")
 
     user_id: int = Field(gt=0)
+    buddy_id: int | None = Field(default=None, gt=0)
     lead_id: int | None = Field(default=None, gt=0)
 
 
@@ -29,10 +30,9 @@ def read_users(path: Path = USERS_FILE) -> list[SeedUser]:
     if len(ids) != len(users):
         raise ValueError("Duplicate user_id in users.json")
     for user in users:
-        if user.lead_id is not None and (
-            user.lead_id == user.user_id or user.lead_id not in ids
-        ):
-            raise ValueError(f"Invalid lead_id for user {user.user_id}")
+        for relation, related_id in (("buddy_id", user.buddy_id), ("lead_id", user.lead_id)):
+            if related_id is not None and (related_id == user.user_id or related_id not in ids):
+                raise ValueError(f"Invalid {relation} for user {user.user_id}")
     return users
 
 
@@ -45,5 +45,6 @@ async def seed_users(session: AsyncSession, users: list[SeedUser]) -> None:
 
     for user in users:
         stored = await session.get(User, user.user_id)
+        stored.buddy_id = user.buddy_id
         stored.lead_id = user.lead_id
     await session.flush()

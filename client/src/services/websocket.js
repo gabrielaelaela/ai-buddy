@@ -2,7 +2,7 @@
 const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 const host = window.location.hostname;
 
-const WS_URL = `${protocol}//${host}:8000/ws`;
+const WS_URL = `${protocol}//${host}:${import.meta.env.VITE_API_PORT || "8000"}/ws`;
 
 export class WebSocketClient {
   constructor() {

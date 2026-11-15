@@ -70,19 +70,19 @@ def make_message(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("buddy_id", "is_curator", "expected_role"),
+    ("buddy_id", "lead_id", "is_curator", "expected_role"),
     [
-        (None, False, None),
-        (10, False, "Стажёр"),
-        (None, True, "Куратор"),
-        (10, True, "Стажёр / Куратор"),
+        (None, None, False, None),
+        (10, 3, False, "Стажёр"),
+        (None, 3, True, "Куратор"),  # Иван: lead_id не превращает куратора в стажёра.
+        (10, None, True, "Стажёр / Куратор"),
     ],
 )
 async def test_get_chat_user_returns_user_role(
-    monkeypatch, buddy_id, is_curator, expected_role
+    monkeypatch, buddy_id, lead_id, is_curator, expected_role
 ):
-    """Определяет роль пользователя по наличию бадди и стажёров."""
-    user = make_user(buddy_id=buddy_id)
+    """Роль в WebSocket совпадает с ролью в форме авторизации."""
+    user = make_user(buddy_id=buddy_id, lead_id=lead_id)
 
     session = MagicMock()
     session.scalar = AsyncMock()

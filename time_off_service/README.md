@@ -19,7 +19,7 @@ docker compose up --build time_off_service
 
 The service creates its two tables automatically at startup (**no Alembic**).
 It seeds `users` from its own `data/seed/users.json`, copied **unchanged** from
-`server/data/seed/users.json`. Only `user_id` and `lead_id` are stored locally.
+`server/data/seed/users.json`. Only `user_id`, `buddy_id` and `lead_id` are stored locally.
 The seed is idempotent on restart and doesn't erase existing requests. **There
 is no live synchronization with AI Buddy.** Changes to the original seed must
 be copied to this service's JSON explicitly.
@@ -34,6 +34,7 @@ be copied to this service's JSON explicitly.
 | `GET` | `/api/time-off/requests/{id}` | Get request and status |
 | `GET` | `/api/time-off/requests?user_id=1` | List employee requests |
 | `GET` | `/api/time-off/requests?manager_id=3` | List manager requests |
+| `GET` | `/api/time-off/requests?reviewer_id=2` | List assigned trainees’ requests (read-only for the buddy) |
 
 ### Examples
 
@@ -54,11 +55,14 @@ curl http://localhost:8001/api/time-off/requests/1
 ```
 
 A created request starts in `pending`. Its `manager_id` is copied from the
-employee's `lead_id` at creation. A manager can change `pending` to `approved`
-or `rejected`. The author can cancel `pending` or `approved`; rejected and
-cancelled requests are final. Responses include `request_url`, a relative API
-link for checking status. Past dates and duplicate active requests for the
-same user/day are rejected. Missing manager is an error (409).
+employee's `lead_id` at creation.
+Only the team lead stored in the request `manager_id` can change `pending` to `approved` or `rejected`. An assigned buddy can list and view the request, but cannot make a decision.
+Use `GET /api/time-off/requests?reviewer_id=<user_id>` to list requests for
+employees linked as the caller's buddy or lead; the curator dashboard uses this
+for read-only visibility. The author can cancel `pending` or `approved`; rejected
+and cancelled requests are final. Responses include `request_url`, a relative
+API link for checking status. Past dates and duplicate active requests for the
+same user/day are rejected. A missing team lead is an error (409).
 
 **MVP security limitation:** The request bodies supply employee/manager IDs.
 Without authentication these IDs can be impersonated. Do not expose this API

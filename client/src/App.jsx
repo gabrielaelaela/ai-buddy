@@ -7,12 +7,14 @@ import Header from "./components/header/GlobalHeader";
 import ContentHeader from "./components/header/ContentHeader";
 import Chat from "./components/chat/Chat";
 import Workspace from "./components/workspace/Workspace";
+import CuratorDashboard from "./components/curator/CuratorDashboard";
 import { WebSocketClient } from "./services/websocket";
 
 function App() {
   const [messages, setMessages] = useState([]);
   const [employee, setEmployee] = useState(null);
   const [selectedUserId, setSelectedUserId] = useState(null);
+  const [activeView, setActiveView] = useState("chat");
 
   const [isWaiting, setWaiting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState("disconnected");
@@ -109,6 +111,7 @@ function App() {
     setWaiting(false);
     setConnectionStatus("connecting");
     setSelectedUserId(user.user_id);
+    setActiveView("chat");
   }
 
   function handleLogout() {
@@ -120,6 +123,7 @@ function App() {
     setMessages([]);
     setWaiting(false);
     setConnectionStatus("disconnected");
+    setActiveView("chat");
   }
 
   return (
@@ -130,19 +134,24 @@ function App() {
         <>
           <Header employee={employee} onLogout={handleLogout} />
 
-          <main className="app-main">
-            <ContentHeader employee={employee} />
-
-            <div className="app-content">
-              <Workspace userId={selectedUserId} />
-
-              <Chat
-                messages={messages}
-                onSend={sendHandler}
-                isWaiting={isWaiting}
-                connectionStatus={connectionStatus}
-              />
-            </div>
+          <main className={`app-main ${activeView === "curator" ? "app-main-curator" : ""}`}>
+            {employee?.role?.includes("Куратор") && (
+              <nav className="app-view-tabs" aria-label="Разделы AI Buddy">
+                <button className={activeView === "chat" ? "active" : ""} onClick={() => setActiveView("chat")}>Мой AI Buddy</button>
+                <button className={activeView === "curator" ? "active" : ""} onClick={() => setActiveView("curator")}>Панель куратора</button>
+              </nav>
+            )}
+            {activeView === "curator" && employee?.role?.includes("Куратор") ? (
+              <CuratorDashboard curator={employee} />
+            ) : (
+              <>
+                <ContentHeader employee={employee} />
+                <div className="app-content">
+                  <Workspace userId={selectedUserId} />
+                  <Chat messages={messages} onSend={sendHandler} isWaiting={isWaiting} connectionStatus={connectionStatus} />
+                </div>
+              </>
+            )}
           </main>
         </>
       )}

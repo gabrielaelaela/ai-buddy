@@ -20,10 +20,11 @@ async def get_chat_user(user_id: int) -> dict:
         if user is None:
             raise ChatUserNotFoundError("User not found")
 
-        # Стажёр — если у пользователя назначен бадди
+        # Роль стажёра определяется назначенным ему бадди.
         is_intern = user.buddy_id is not None
 
-        # Куратор — если user_id указан как buddy_id у другого пользователя
+        # Куратор — сотрудник, который назначен бадди другим стажёрам.
+        # Одного назначения как team lead недостаточно для входа в демо-авторизацию.
         is_curator = await session.scalar(
             select(User.user_id)
             .where(User.buddy_id == user.user_id)

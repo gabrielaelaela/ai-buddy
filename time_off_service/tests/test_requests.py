@@ -4,13 +4,13 @@ import pytest
 
 
 @pytest.mark.asyncio
-async def test_create_get_and_list(client):
+async def test_create_get_and_list_routes_request_to_team_lead(client):
     day = (date.today() + timedelta(days=10)).isoformat()
     response = await client.post("/api/time-off/requests", json={"user_id": 1, "date": day})
     assert response.status_code == 201, response.text
     created = response.json()
     assert created["user_id"] == 1
-    assert created["manager_id"] == 3  # lead_id, not buddy_id=2
+    assert created["manager_id"] == 3  # team lead, not buddy_id=2
     assert created["date"] == day
     assert created["status"] == "pending"
     assert created["request_url"] == f"/api/time-off/requests/{created['request_id']}"
@@ -21,7 +21,13 @@ async def test_create_get_and_list(client):
     assert detail.status_code == 200
     assert detail.json() == created
 
-    for params in ({"user_id": 1}, {"manager_id": 3}):
+    # The author, the assigned buddy, and the assigned team lead can all see it.
+    for params in (
+        {"user_id": 1},
+        {"manager_id": 3},
+        {"reviewer_id": 2},
+        {"reviewer_id": 3},
+    ):
         listing = await client.get("/api/time-off/requests", params=params)
         assert listing.status_code == 200
         assert [item["request_id"] for item in listing.json()] == [created["request_id"]]
@@ -31,12 +37,17 @@ async def test_create_get_and_list(client):
 
 
 @pytest.mark.asyncio
-async def test_approval_only_by_assigned_manager_and_once(client):
+async def test_only_assigned_team_lead_can_decide_and_only_once(client):
     day = (date.today() + timedelta(days=11)).isoformat()
     created = (await client.post("/api/time-off/requests", json={"user_id": 1, "date": day})).json()
     path = created["request_url"] + "/decision"
-    forbidden = await client.patch(path, json={"manager_id": 2, "decision": "approved"})
-    assert forbidden.status_code == 403
+
+    # The buddy can see the request but cannot approve or reject it.
+    buddy_decision = await client.patch(path, json={"manager_id": 2, "decision": "approved"})
+    assert buddy_decision.status_code == 403
+
+    unassigned = await client.patch(path, json={"manager_id": 5, "decision": "approved"})
+    assert unassigned.status_code == 403
 
     result = await client.patch(path, json={"manager_id": 3, "decision": "approved"})
     assert result.status_code == 200
@@ -113,3 +124,38 @@ async def test_only_valid_decisions(client):
     invalid = await client.patch(created["request_url"] + "/decision", json={"manager_id": 3, "decision": "cancelled"})
     assert invalid.status_code == 422
     assert (await client.get(created["request_url"])).json()["status"] == "pending"
+
+
+@pytest.mark.asyncio
+async def test_buddy_can_list_but_cannot_decide_assigned_trainee_request(client):
+    day = (date.today() + timedelta(days=25)).isoformat()
+    created = (await client.post("/api/time-off/requests", json={"user_id": 1, "date": day})).json()
+    buddy_list = await client.get("/api/time-off/requests", params={"reviewer_id": 2})
+    assert buddy_list.status_code == 200
+    assert created["request_id"] in [item["request_id"] for item in buddy_list.json()]
+
+    forbidden = await client.patch(
+        created["request_url"] + "/decision",
+        json={"manager_id": 2, "decision": "approved"},
+    )
+    assert forbidden.status_code == 403
+
+    manager_list = await client.get("/api/time-off/requests", params={"manager_id": 3})
+    assert created["request_id"] in [item["request_id"] for item in manager_list.json()]
+    approved = await client.patch(
+        created["request_url"] + "/decision",
+        json={"manager_id": 3, "decision": "approved"},
+    )
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "approved"
+
+
+@pytest.mark.asyncio
+async def test_unassigned_user_cannot_decide_request(client):
+    day = (date.today() + timedelta(days=26)).isoformat()
+    created = (await client.post("/api/time-off/requests", json={"user_id": 1, "date": day})).json()
+    response = await client.patch(
+        created["request_url"] + "/decision",
+        json={"manager_id": 5, "decision": "approved"},
+    )
+    assert response.status_code == 403

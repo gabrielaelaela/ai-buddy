@@ -2,13 +2,13 @@
 services:
   db:
     image: postgres:17
-    container_name: ai-buddy-db
+    container_name: ai-buddy-curator-db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5435}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -23,7 +23,7 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
-    container_name: ai-buddy-server
+    container_name: ai-buddy-curator-server
     env_file:
       - .env
     environment:
@@ -34,7 +34,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "8002:8000"
     volumes:
       - ./server/src:/app/src
       # Подпапки seed (PostgreSQL), knowledge (RAG) и evaluation (вопросы)
@@ -50,7 +50,7 @@ services:
 
   time_off_db:
     image: postgres:17
-    container_name: ai-buddy-time-off-db
+    container_name: ai-buddy-curator-time-off-db
     environment:
       POSTGRES_DB: time_off
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
@@ -71,7 +71,7 @@ services:
     build:
       context: ./time_off_service
       dockerfile: Dockerfile
-    container_name: ai-buddy-time-off-service
+    container_name: ai-buddy-curator-time-off-service
     environment:
       POSTGRES_HOST: time_off_db
       POSTGRES_PORT: 5432
@@ -98,7 +98,7 @@ services:
     build:
       context: ./client
       dockerfile: Dockerfile
-    container_name: ai-buddy-client
+    container_name: ai-buddy-curator-client
     ports:
       - "8080:8080"
     volumes:
@@ -106,6 +106,7 @@ services:
       - /app/node_modules
     environment:
       CHOKIDAR_USEPOLLING: "true"
+      VITE_API_PORT: "8002"
     command: npm run dev -- --host 0.0.0.0 --port 8080 --strictPort
     depends_on:
       server:

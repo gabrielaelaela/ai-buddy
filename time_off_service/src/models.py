@@ -23,10 +23,16 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("lead_id IS NULL OR lead_id <> user_id", name="ck_users_lead_not_self"),)
+    __table_args__ = (
+        CheckConstraint("lead_id IS NULL OR lead_id <> user_id", name="ck_users_lead_not_self"),
+        CheckConstraint("buddy_id IS NULL OR buddy_id <> user_id", name="ck_users_buddy_not_self"),
+    )
 
-    # IDs are intentionally identical to those in AI Buddy's seed/users.json.
+    # IDs and reporting relationships mirror AI Buddy's users.json.
     user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    buddy_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.user_id", ondelete="SET NULL")
+    )
     lead_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("users.user_id", ondelete="SET NULL")
     )

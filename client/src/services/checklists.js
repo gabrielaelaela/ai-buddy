@@ -1,6 +1,6 @@
 
 const apiUrl = new URL(window.location.href);
-apiUrl.port = "8000";
+apiUrl.port = import.meta.env.VITE_API_PORT || "8000";
 
 export async function getChecklists(userId, signal) {
   const url = new URL("/checklists", apiUrl);

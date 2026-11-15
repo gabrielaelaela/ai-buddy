@@ -29,8 +29,11 @@ async def create_request(body: CreateTimeOffRequest, session: Session):
     employee = await session.get(User, body.user_id)
     if employee is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
-    if employee.lead_id is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "User has no assigned manager")
+    # Все заявки на отгул направляются непосредственному руководителю команды.
+    # Бадди получает только доступ на просмотр заявки, но не на согласование.
+    assigned_manager_id = employee.lead_id
+    if assigned_manager_id is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "User has no assigned team lead")
 
     existing = await session.scalar(
         select(TimeOffRequest.request_id).where(
@@ -43,7 +46,7 @@ async def create_request(body: CreateTimeOffRequest, session: Session):
         raise HTTPException(status.HTTP_409_CONFLICT, "An active request already exists for this date")
 
     request = TimeOffRequest(
-        user_id=body.user_id, manager_id=employee.lead_id, date=body.date, status="pending"
+        user_id=body.user_id, manager_id=assigned_manager_id, date=body.date, status="pending"
     )
     session.add(request)
     try:
@@ -67,8 +70,10 @@ async def decide_request(request_id: int, body: DecideTimeOffRequest, session: S
     )
     if request is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Request not found")
+    # Решение доступно только руководителю, которому заявка была адресована.
+    # Даже назначенный бадди не может одобрить или отклонить её.
     if body.manager_id != request.manager_id:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Not the assigned manager")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the assigned team lead can decide this request")
     if request.status != "pending":
         raise HTTPException(status.HTTP_409_CONFLICT, "Only pending requests can be decided")
 
@@ -111,14 +116,19 @@ async def list_requests(
     session: Session,
     user_id: Annotated[int | None, Query(gt=0)] = None,
     manager_id: Annotated[int | None, Query(gt=0)] = None,
+    reviewer_id: Annotated[int | None, Query(gt=0)] = None,
 ):
-    if user_id is None and manager_id is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Provide user_id or manager_id")
+    if user_id is None and manager_id is None and reviewer_id is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Provide user_id, manager_id or reviewer_id")
 
     statement = select(TimeOffRequest)
     if user_id is not None:
         statement = statement.where(TimeOffRequest.user_id == user_id)
     if manager_id is not None:
         statement = statement.where(TimeOffRequest.manager_id == manager_id)
+    if reviewer_id is not None:
+        statement = statement.join(User, User.user_id == TimeOffRequest.user_id).where(
+            (User.buddy_id == reviewer_id) | (User.lead_id == reviewer_id)
+        )
     result = await session.scalars(statement.order_by(TimeOffRequest.created_at.desc(), TimeOffRequest.request_id.desc()))
     return list(result)
