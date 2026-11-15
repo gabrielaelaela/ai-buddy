@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from datetime import date
 import asyncio
 import json
 import logging
@@ -20,6 +21,10 @@ from .config import (
 
 from .knowledge import load_documents
 from .tools import TOOLS, execute_tool
+from .time_off import (
+    today_moscow, pending_confirmation_date, is_explicit_confirmation,
+    creation_response, confirmation_prompt,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -259,6 +264,17 @@ async def answer(
     *,
     user_id: int,
 ) -> dict:
+    # A confirmed time-off request is created deterministically. The model cannot
+    # bypass, change, or forget the confirmation from the preceding chat message.
+    pending_date = pending_confirmation_date(history)
+    if pending_date and is_explicit_confirmation(question):
+        result = await execute_tool(
+            "create_time_off_request",
+            json.dumps({"date": pending_date.isoformat()}),
+            user_id=user_id, history=history, user_message=question,
+        )
+        return {"answer": creation_response(result, pending_date), "sources": []}
+
     # Даже без найденных документов модель может использовать инструменты БД
     chunks = await retrieve(question)
 
@@ -288,6 +304,7 @@ async def answer(
         "{context}",
         "\n\n---\n\n".join(context_parts)
     )
+    system_prompt += f"\n\nТекущая дата по Москве: {today_moscow().isoformat()}."
 
     # Передаём предыдущие сообщения и в выбор инструментов, и в итоговый ответ
     prepared_history = _prepare_history(history)
@@ -301,7 +318,9 @@ async def answer(
     
     # Статьи Habr, полученные в результате вызова инструмента.
     habr_articles = {}
-    
+    prepared_date = None
+    preparation_error = None
+
     for _ in range(2):
         if not available:
             break
@@ -318,11 +337,22 @@ async def answer(
             if call.function.name not in available:
                 result = {"error": "Tool is unavailable or already called"}
             else:
-                result = await execute_tool(
-                    call.function.name,
-                    call.function.arguments,
-                    user_id=user_id
-                )
+                if call.function.name in {"create_time_off_request", "prepare_time_off_request"}:
+                    result = await execute_tool(
+                        call.function.name, call.function.arguments,
+                        user_id=user_id, history=history, user_message=question,
+                    )
+                else:
+                    result = await execute_tool(
+                        call.function.name, call.function.arguments, user_id=user_id,
+                    )
+
+                if call.function.name == "prepare_time_off_request":
+                    if result.get("status") == "confirmation_required":
+                        # Must be exact and persisted as-is for the next turn.
+                        prepared_date = result.get("date")
+                    elif result.get("error"):
+                        preparation_error = result["error"]
 
                 if call.function.name == "search_habr_articles" and isinstance(result, dict):
                     for article in result.get("articles", []):
@@ -336,6 +366,13 @@ async def answer(
                 "role": "tool", "tool_call_id": call.id,
                 "content": json.dumps(result, ensure_ascii=False),
             })
+        if prepared_date:
+            return {
+                "answer": confirmation_prompt(date.fromisoformat(prepared_date)),
+                "sources": [],
+            }
+        if preparation_error:
+            return {"answer": preparation_error, "sources": []}
 
     # Запрашиваем структурированный ответ, чтобы отделить текст от выбора источников
     try:

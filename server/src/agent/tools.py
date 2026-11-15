@@ -1,5 +1,5 @@
 
-"""Read-only tools scoped to the user selected by the server."""
+"""User-scoped agent tools. Writes require explicit chat confirmation."""
 import asyncio
 import json
 import logging
@@ -14,6 +14,11 @@ from src.database import session_factory
 from src.repositories.users import get_user_by_id
 from src.services.checklists import get_user_checklists
 from src.models import User
+from .time_off import (
+    get_my_time_off_requests,
+    prepare_time_off_request,
+    create_time_off_request,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +82,58 @@ TOOLS = [
                 "properties": {},
                 "required": [],
                 "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_my_time_off_requests",
+            "description": (
+                "Получить актуальные заявки на отгул текущего пользователя: "
+                "даты, номера, статусы, активные и завершённые заявки. "
+                "Вызывай на вопросы об отгулах и их статусах. Не принимает user_id."
+            ),
+            "parameters": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "prepare_time_off_request",
+            "description": (
+                "Проверить дату и отсутствие дублирующей активной заявки, "
+                "чтобы запросить подтверждение оформления однодневного отгула. "
+                "НЕ создаёт заявку. Вызывай, если пользователь хочет оформить "
+                "отгул и уже указал дату (включая «в пятницу», «10 февраля», "
+                "«завтра», «10.02»). При отсутствии даты сначала уточни её. "
+                "Возвращённый confirmation_message нужно показать пользователю."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"date": {
+                    "type": "string",
+                    "description": "Дата отгула: YYYY-MM-DD или слова пользователя, например 'пятницу', '10 февраля', 'завтра'. Московское время.",
+                }},
+                "required": ["date"], "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "create_time_off_request",
+            "description": (
+                "Создать заявку на отгул после явного подтверждения даты в следующем "
+                "сообщении пользователя. Сервер дополнительно проверяет согласие "
+                "и не позволит создать заявку раньше. Не принимает user_id."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"date": {
+                    "type": "string", "description": "Ранее подтверждённая дата YYYY-MM-DD."
+                }},
+                "required": ["date"], "additionalProperties": False,
             },
         },
     },
@@ -506,12 +563,17 @@ async def execute_tool(
     arguments: str,
     *,
     user_id: int,
+    history: list[dict] | None = None,
+    user_message: str | None = None,
 ) -> dict:
     handlers = {
         "get_my_profile": get_my_profile,
         "get_my_checklists": get_my_checklists,
         "search_habr_articles": search_habr_articles,
         "get_my_team": get_my_team,
+        "get_my_time_off_requests": get_my_time_off_requests,
+        "prepare_time_off_request": prepare_time_off_request,
+        "create_time_off_request": create_time_off_request,
     }
 
     if name not in handlers:
@@ -525,11 +587,25 @@ async def execute_tool(
     if not isinstance(params, dict):
         return {"error": "Arguments must be a JSON object"}
 
-    if name in {"get_my_profile", "get_my_checklists", "get_my_team",}:
+    if name in {
+        "get_my_profile", "get_my_checklists", "get_my_team",
+        "get_my_time_off_requests",
+    }:
         if params != {}:
             return {"error": "This tool accepts no arguments"}
-
         return await handlers[name](user_id=user_id)
+
+    if name in {"prepare_time_off_request", "create_time_off_request"}:
+        if set(params) != {"date"} or not isinstance(params["date"], str):
+            return {"error": "date must be a string"}
+        if name == "prepare_time_off_request":
+            return await prepare_time_off_request(
+                user_id=user_id, date_iso=params["date"], user_message=user_message,
+            )
+        return await create_time_off_request(
+            user_id=user_id, date_iso=params["date"],
+            history=history, user_message=user_message,
+        )
 
     if name == "search_habr_articles":
         if set(params) - {"query", "limit"}:
@@ -544,9 +620,4 @@ async def execute_tool(
         if isinstance(limit, bool) or not isinstance(limit, int):
             return {"error": "limit must be an integer"}
 
-        return await search_habr_articles(
-            query=query,
-            limit=limit,
-        )
-
-    return {"error": "Unknown tool"}
+        return await search_habr_articles(query=query, limit=limit)

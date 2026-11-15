@@ -1,0 +1,39 @@
+"""Standalone FastAPI time-off service."""
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+from src.database import create_database_engine
+from src.handlers.requests import router as requests_router
+from src.models import Base
+from src.seed_users import read_users, seed_users
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    engine = create_database_engine()
+    app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        # MVP only: create missing tables directly, no Alembic/migrations.
+        async with engine.begin() as connection:
+            await connection.run_sync(Base.metadata.create_all)
+
+        # Self-contained snapshot of AI Buddy's seed; never connects to its DB.
+        async with app.state.session_factory.begin() as session:
+            await seed_users(session, read_users())
+        yield
+    finally:
+        await engine.dispose()
+
+
+app = FastAPI(title="Time Off Service API", lifespan=lifespan)
+
+
+@app.get("/")
+async def health_check():
+    return {"status": "Time Off Service is running"}
+
+
+app.include_router(requests_router)
