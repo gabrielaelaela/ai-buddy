@@ -8,9 +8,9 @@ AI-buddy — ассистент для адаптации новых сотру�
 |---|---|
 | Репозиторий | https://github.com/gabrielaelaela/ai-buddy |
 | Продуктовая презентация (PDF) | ⚠ ВСТАВИТЬ: путь к файлу в репозитории или ссылка |
-| Видеодемонстрация | ⚠ ВСТАВИТЬ: ссылка или путь к файлу |
+| Видеодемонстрация | https://disk.yandex.kz/i/KWxvbVD6rZsONg |
 | SDD-спецификации | ⚠ ВСТАВИТЬ: путь к папке со спецификациями, например `docs/specs/` |
-| Отчёты о покрытии | `server/htmlcov/`, `time_off_service/htmlcov/`, `client/coverage/` (см. раздел [Тесты и покрытие](#тесты-и-покрытие)) |
+| Отчёты о покрытии | `server/reports/coverage/`, `time_off_service/reports/coverage/`, `client/coverage/` (см. раздел [Тесты и покрытие](#тесты-и-покрытие)) |
 
 ## Содержание
 
@@ -255,7 +255,7 @@ docker compose exec server python -m src.agent.build_index
 cd server
 python -m venv .venv
 source .venv/bin/activate           # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
+pip install -r requirements.txt
 pytest --cov=src --cov-report=term-missing --cov-report=html:reports/coverage -q
 ```
 
@@ -297,9 +297,9 @@ HTML-отчёт: `client/coverage/index.html`.
 
 | Часть | Тестов | Покрытие | Отчёт |
 |---|---|---|---|
-| server | ⚠ ВСТАВИТЬ: число из вывода pytest (в сохранённом отчёте — 470 прошли) | ⚠ ВСТАВИТЬ: TOTAL из вывода pytest | `server/htmlcov/index.html` |
-| time_off_service | ⚠ ВСТАВИТЬ | ⚠ ВСТАВИТЬ | `time_off_service/htmlcov/index.html` |
-| client | ⚠ ВСТАВИТЬ: число из вывода Vitest | Statements 99,68%, Branches 94,91%, Functions 100%, Lines 100% (по сохранённому отчёту) | `client/coverage/index.html` |
+| server | 470 | 99% | `server/htmlcov/index.html` |
+| time_off_service | 25 | 98% | `time_off_service/htmlcov/index.html` |
+| client | 251 | Statements 99,68%, Branches 94,91%, Functions 100%, Lines 100% | `client/coverage/index.html` |
 
 ## SDD-спецификации
 
