@@ -43,6 +43,7 @@ flowchart LR
     UI -->|REST / WebSocket| API[FastAPI: server]
     API --> PG[(PostgreSQL: профиль, чек-листы, чат)]
     API --> AG[AI-agent: RAG + tools]
+    AG -->|Инструменты персональных данных| PG
     AG --> V[(ChromaDB: публичные материалы)]
     AG --> LLM[Google Gemini: chat + embeddings]
     AG --> H[Habr AvitoTech: публичные статьи]
