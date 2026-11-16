@@ -42,12 +42,10 @@ async def get_users():
             is_intern = user.buddy_id is not None
             is_curator = user.user_id in curator_ids
 
-            if is_intern and is_curator:
-                role = "Стажёр / Куратор"
-            elif is_intern:
-                role = "Стажёр"
-            else:
+            if is_curator:
                 role = "Куратор"
+            else:
+                role = "Стажёр"
 
             result.append({
                 "user_id": user.user_id,

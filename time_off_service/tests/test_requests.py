@@ -63,7 +63,7 @@ async def test_rejection_and_new_request_after_rejection(client):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("status_before_cancellation", ["pending", "approved"])
+@pytest.mark.parametrize("status_before_cancellation", ["pending"])
 async def test_cancel_and_new_request(client, status_before_cancellation):
     day = (date.today() + timedelta(days=13)).isoformat()
     payload = {"user_id": 4, "date": day}
@@ -79,6 +79,31 @@ async def test_cancel_and_new_request(client, status_before_cancellation):
     assert (await client.post(created["request_url"] + "/cancel", json={"user_id": 4})).status_code == 409
     assert (await client.patch(created["request_url"] + "/decision", json={"manager_id": 3, "decision": "approved"})).status_code == 409
     assert (await client.post("/api/time-off/requests", json=payload)).status_code == 201
+    
+@pytest.mark.asyncio
+async def test_approved_request_cannot_be_cancelled(client):
+    day = (date.today() + timedelta(days=13)).isoformat()
+
+    created = (
+        await client.post(
+            "/api/time-off/requests",
+            json={"user_id": 4, "date": day},
+        )
+    ).json()
+
+    approved = await client.patch(
+        created["request_url"] + "/decision",
+        json={"manager_id": 3, "decision": "approved"},
+    )
+    assert approved.status_code == 200
+
+    cancelled = await client.post(
+        created["request_url"] + "/cancel",
+        json={"user_id": 4},
+    )
+
+    assert cancelled.status_code == 409
+    assert "Only pending requests can be cancelled" in cancelled.text
 
 
 @pytest.mark.asyncio
@@ -113,3 +138,24 @@ async def test_only_valid_decisions(client):
     invalid = await client.patch(created["request_url"] + "/decision", json={"manager_id": 3, "decision": "cancelled"})
     assert invalid.status_code == 422
     assert (await client.get(created["request_url"])).json()["status"] == "pending"
+    
+
+@pytest.mark.asyncio
+async def test_list_requests_returns_requests_for_buddy(client):
+    response = await client.post(
+        "/api/time-off/requests",
+        json={
+            "user_id": 1,
+            "date": "2099-12-31",
+        },
+    )
+
+    assert response.status_code == 201
+
+    response = await client.get(
+        "/api/time-off/requests",
+        params={"reviewer_id": 2},
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1

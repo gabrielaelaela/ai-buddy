@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from time_off_service.src.seed_users import read_users
+from src.seed_users import read_users
 
 
 ROOT = Path(__file__).resolve().parents[2]

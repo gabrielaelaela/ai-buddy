@@ -1,11 +1,11 @@
 """Endpoints for one-day time-off requests."""
 
-from datetime import datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,7 +25,7 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 @router.post("", response_model=TimeOffRequestResponse, status_code=status.HTTP_201_CREATED)
 async def create_request(body: CreateTimeOffRequest, session: Session):
     if body.date < datetime.now(ZoneInfo("Europe/Moscow")).date():
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Time-off date cannot be in the past")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Time-off date cannot be in the past")
 
     employee = await session.get(User, body.user_id)
     if employee is None:
@@ -112,14 +112,38 @@ async def list_requests(
     session: Session,
     user_id: Annotated[int | None, Query(gt=0)] = None,
     manager_id: Annotated[int | None, Query(gt=0)] = None,
+    reviewer_id: Annotated[int | None, Query(gt=0)] = None,
 ):
-    if user_id is None and manager_id is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Provide user_id or manager_id")
+    if user_id is None and manager_id is None and reviewer_id is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Provide user_id, manager_id or reviewer_id",
+        )
 
     statement = select(TimeOffRequest)
+
     if user_id is not None:
         statement = statement.where(TimeOffRequest.user_id == user_id)
+
     if manager_id is not None:
         statement = statement.where(TimeOffRequest.manager_id == manager_id)
-    result = await session.scalars(statement.order_by(TimeOffRequest.created_at.desc(), TimeOffRequest.request_id.desc()))
-    return list(result)
+
+    if reviewer_id is not None:
+        statement = (
+            statement
+            .join(User, TimeOffRequest.user_id == User.user_id)
+            .where(
+                or_(
+                    TimeOffRequest.manager_id == reviewer_id,
+                    User.buddy_id == reviewer_id,
+                )
+            )
+        )
+
+    today = datetime.now(ZoneInfo("Europe/Moscow")).date()
+    statement = statement.where(TimeOffRequest.date >= today)
+
+    result = await session.execute(
+        statement.order_by(TimeOffRequest.date)
+    )
+    return result.scalars().all()

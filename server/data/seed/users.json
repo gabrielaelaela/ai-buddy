@@ -29,7 +29,7 @@
   {
     "user_id": 4,
     "name": "Алексей Волков",
-    "position": "Backend-разработки",
+    "position": "Backend-разработчик",
     "department": "Разработка",
     "team": "AI Buddy",
     "buddy_id": 2,
@@ -38,7 +38,7 @@
   {
     "user_id": 5,
     "name": "Елена Кузнецова",
-    "position": "Backend-разработки",
+    "position": "Backend-разработчик",
     "department": "Разработка",
     "team": "AI Buddy",
     "buddy_id": 2,

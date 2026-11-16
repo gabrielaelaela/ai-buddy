@@ -420,9 +420,11 @@ async def answer(
         }
 
     if parsed is None or not parsed.answer.strip():
-        if operation_results or confirmation_questions:
+        if operation_results or preparation_errors or confirmation_questions:
             return {
-                "answer": "\n\n".join(operation_results + preparation_errors + confirmation_questions),
+                "answer": "\n\n".join(
+                    operation_results + preparation_errors + confirmation_questions
+                ),
                 "sources": [],
             }
         return {

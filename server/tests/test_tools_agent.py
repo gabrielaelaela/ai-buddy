@@ -1367,3 +1367,99 @@ async def test_execute_tool_get_my_team_rejects_arguments():
     assert result == {
         "error": "This tool accepts no arguments"
     }
+
+# ---------------------------------------------------------------------
+# time_off tools
+# ---------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_execute_tool_time_off_calls_handler(monkeypatch):
+    expected = {"success": True, "requests": []}
+    handler = AsyncMock(return_value=expected)
+
+    monkeypatch.setattr(
+        tools,
+        "execute_time_off_tool",
+        handler,
+    )
+
+    result = await tools.execute_tool(
+        "get_my_time_off_requests",
+        "{}",
+        user_id=42,
+    )
+
+    assert result == expected
+    handler.assert_awaited_once_with(
+        "get_my_time_off_requests",
+        {},
+        user_id=42,
+    )
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_time_off_passes_arguments(monkeypatch):
+    expected = {"success": True}
+    handler = AsyncMock(return_value=expected)
+
+    monkeypatch.setattr(
+        tools,
+        "execute_time_off_tool",
+        handler,
+    )
+
+    result = await tools.execute_tool(
+        "prepare_time_off_request",
+        '{"date": "2026-12-01"}',
+        user_id=42,
+    )
+
+    assert result == expected
+    handler.assert_awaited_once_with(
+        "prepare_time_off_request",
+        {"date": "2026-12-01"},
+        user_id=42,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        "{",
+        "",
+        "not json",
+    ],
+)
+async def test_execute_tool_time_off_invalid_json(arguments):
+    result = await tools.execute_tool(
+        "create_time_off_request",
+        arguments,
+        user_id=42,
+    )
+
+    assert result == {"error": "Invalid JSON arguments"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        "[]",
+        '"text"',
+        "null",
+        "123",
+    ],
+)
+async def test_execute_tool_time_off_arguments_must_be_object(
+    arguments,
+):
+    result = await tools.execute_tool(
+        "create_time_off_request",
+        arguments,
+        user_id=42,
+    )
+
+    assert result == {
+        "error": "Arguments must be a JSON object"
+    }

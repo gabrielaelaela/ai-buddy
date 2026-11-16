@@ -1540,3 +1540,521 @@ async def test_answer_handles_unavailable_tool(monkeypatch):
         and "unavailable" in message.get("content", "")
         for message in messages
     )
+    
+# ---------------------------------------------------------------------
+# _time_off_operation_summary
+# ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "result", "expected"),
+    [
+        (
+            "create_time_off_request",
+            {
+                "success": True,
+                "data": {
+                    "date": "2026-11-20",
+                    "status": "pending",
+                },
+            },
+            "Заявка создана: 2026-11-20. Статус: ожидает рассмотрения.",
+        ),
+        (
+            "cancel_time_off_request",
+            {
+                "success": True,
+                "data": {
+                    "date": "2026-11-20",
+                    "status": "cancelled",
+                },
+            },
+            "Заявка отменена: 2026-11-20. Статус: отменена.",
+        ),
+        (
+            "create_time_off_request",
+            {
+                "success": False,
+                "already_exists": True,
+                "request": {
+                    "date": "2026-11-20",
+                    "status": "approved",
+                },
+            },
+            "Заявка уже существует: 2026-11-20. Статус: согласована.",
+        ),
+        (
+            "create_time_off_request",
+            {
+                "success": True,
+                "data": {
+                    "date": "2026-11-20",
+                    "status": "custom",
+                },
+            },
+            "Заявка создана: 2026-11-20. Статус: custom.",
+        ),
+    ],
+)
+def test_time_off_operation_summary(name, result, expected):
+    assert rag._time_off_operation_summary(name, result) == expected
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "search_habr_articles",
+        "get_my_checklists",
+        "get_my_profile",
+    ],
+)
+def test_time_off_operation_summary_returns_none_for_other_tools(name):
+    assert rag._time_off_operation_summary(name, {}) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "result"),
+    [
+        ("create_time_off_request", {"success": True}),
+        ("cancel_time_off_request", {"success": False}),
+    ],
+)
+def test_time_off_operation_summary_handles_missing_request(name, result):
+    assert rag._time_off_operation_summary(name, result) == (
+        "Не удалось подтвердить результат создания или отмены заявки. "
+        "Проверь актуальный список заявок перед повторной попыткой."
+    )
+
+
+# ---------------------------------------------------------------------
+# answer: операции с отгулами
+# ---------------------------------------------------------------------
+
+
+def setup_answer_tool(
+    monkeypatch,
+    tool_name,
+    tool_result,
+    parsed=None,
+    *,
+    create_side_effect=None,
+    parse_side_effect=None,
+):
+    """Настраивает answer для вызова одного инструмента."""
+
+    tool_call = SimpleNamespace(
+        id="call_1",
+        function=SimpleNamespace(
+            name=tool_name,
+            arguments="{}",
+        ),
+    )
+
+    tool_message = SimpleNamespace(
+        tool_calls=[tool_call],
+        model_dump=Mock(return_value={
+            "role": "assistant",
+            "tool_calls": [],
+        }),
+    )
+
+    no_tools_message = SimpleNamespace(tool_calls=None)
+
+    if create_side_effect is None:
+        create_side_effect = [
+            make_selection(tool_message),
+            make_selection(no_tools_message),
+        ]
+
+    create_mock = AsyncMock(side_effect=create_side_effect)
+
+    if parse_side_effect is not None:
+        parse_mock = AsyncMock(side_effect=parse_side_effect)
+    else:
+        parse_mock = AsyncMock(
+            return_value=make_parse_response(
+                parsed or make_parsed()
+            )
+        )
+
+    execute_mock = AsyncMock(return_value=tool_result)
+
+    monkeypatch.setattr(
+        rag,
+        "TOOLS",
+        [{"function": {"name": tool_name}}],
+    )
+    monkeypatch.setattr(rag, "execute_tool", execute_mock)
+    monkeypatch.setattr(
+        rag,
+        "retrieve",
+        AsyncMock(return_value=[]),
+    )
+    monkeypatch.setattr(
+        rag.Path,
+        "read_text",
+        Mock(return_value="Промпт"),
+    )
+    monkeypatch.setattr(
+        rag.client.chat.completions,
+        "create",
+        create_mock,
+    )
+    monkeypatch.setattr(
+        rag.client.beta.chat.completions,
+        "parse",
+        parse_mock,
+    )
+
+    return execute_mock, create_mock, parse_mock
+
+
+@pytest.mark.asyncio
+async def test_answer_preserves_create_operation_result(monkeypatch):
+    request = {
+        "date": "2026-11-20",
+        "status": "pending",
+    }
+
+    execute_mock, _, _ = setup_answer_tool(
+        monkeypatch,
+        "create_time_off_request",
+        {
+            "success": True,
+            "data": request,
+        },
+        parsed=None,
+        parse_side_effect=[
+            make_parse_response(None),
+        ],
+    )
+
+    result = await rag.answer("Создай заявку", user_id=1)
+
+    assert result == {
+        "answer": (
+            "Заявка создана: 2026-11-20. "
+            "Статус: ожидает рассмотрения."
+        ),
+        "sources": [],
+    }
+
+    execute_mock.assert_awaited_once_with(
+        "create_time_off_request",
+        "{}",
+        user_id=1,
+    )
+
+
+@pytest.mark.asyncio
+async def test_answer_preserves_cancel_operation_result(monkeypatch):
+    execute_mock, _, _ = setup_answer_tool(
+        monkeypatch,
+        "cancel_time_off_request",
+        {
+            "success": True,
+            "data": {
+                "date": "2026-11-20",
+                "status": "cancelled",
+            },
+        },
+        parse_side_effect=[
+            make_parse_response(None),
+        ],
+    )
+
+    result = await rag.answer("Отмени заявку", user_id=1)
+
+    assert result == {
+        "answer": (
+            "Заявка отменена: 2026-11-20. "
+            "Статус: отменена."
+        ),
+        "sources": [],
+    }
+
+    execute_mock.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_answer_returns_confirmation_question_when_parsed_is_none(
+    monkeypatch,
+):
+    question = "Подтверди создание заявки на 20.11.2026."
+
+    setup_answer_tool(
+        monkeypatch,
+        "prepare_time_off_request",
+        {
+            "confirmation_question": question,
+        },
+        parse_side_effect=[
+            make_parse_response(None),
+        ],
+    )
+
+    result = await rag.answer("Хочу отгул", user_id=1)
+
+    assert result == {
+        "answer": question,
+        "sources": [],
+    }
+
+
+@pytest.mark.asyncio
+async def test_answer_returns_preparation_error_when_parsed_is_none(
+    monkeypatch,
+):
+    error = "Дата отгула должна быть не раньше завтрашнего дня."
+
+    setup_answer_tool(
+        monkeypatch,
+        "prepare_time_off_request",
+        {
+            "error": error,
+        },
+        parse_side_effect=[
+            make_parse_response(None),
+        ],
+    )
+
+    result = await rag.answer("Хочу отгул", user_id=1)
+
+    assert result == {
+        "answer": error,
+        "sources": [],
+    }
+
+
+@pytest.mark.asyncio
+async def test_answer_returns_duplicate_request_error_when_parsed_is_none(
+    monkeypatch,
+):
+    setup_answer_tool(
+        monkeypatch,
+        "prepare_time_off_request",
+        {
+            "already_exists": True,
+            "request": {
+                "date": "2026-11-20",
+                "status": "pending",
+            },
+        },
+        parse_side_effect=[
+            make_parse_response(None),
+        ],
+    )
+
+    result = await rag.answer("Хочу отгул", user_id=1)
+
+    assert result == {
+        "answer": "На 2026-11-20 уже есть активная заявка.",
+        "sources": [],
+    }
+
+
+@pytest.mark.asyncio
+async def test_answer_returns_operation_result_when_final_llm_call_fails(
+    monkeypatch,
+):
+    setup_answer_tool(
+        monkeypatch,
+        "create_time_off_request",
+        {
+            "success": True,
+            "data": {
+                "date": "2026-11-20",
+                "status": "pending",
+            },
+        },
+        parse_side_effect=[
+            rag.OpenAIError("LLM error"),
+        ],
+    )
+
+    result = await rag.answer("Создай заявку", user_id=1)
+
+    assert result == {
+        "answer": (
+            "Заявка создана: 2026-11-20. "
+            "Статус: ожидает рассмотрения."
+        ),
+        "sources": [],
+    }
+
+
+@pytest.mark.asyncio
+async def test_answer_returns_operation_result_when_tool_selection_fails(
+    monkeypatch,
+):
+    tool_call = SimpleNamespace(
+        id="call_1",
+        function=SimpleNamespace(
+            name="create_time_off_request",
+            arguments="{}",
+        ),
+    )
+
+    tool_message = SimpleNamespace(
+        tool_calls=[tool_call],
+        model_dump=Mock(return_value={
+            "role": "assistant",
+            "tool_calls": [],
+        }),
+    )
+
+    create_mock = AsyncMock(
+        side_effect=[
+            make_selection(tool_message),
+            rag.OpenAIError("LLM error"),
+        ],
+    )
+
+    monkeypatch.setattr(
+        rag,
+        "TOOLS",
+        [{"function": {"name": "create_time_off_request"}}],
+    )
+    monkeypatch.setattr(
+        rag,
+        "execute_tool",
+        AsyncMock(
+            return_value={
+                "success": True,
+                "data": {
+                    "date": "2026-11-20",
+                    "status": "pending",
+                },
+            }
+        ),
+    )
+    monkeypatch.setattr(
+        rag,
+        "retrieve",
+        AsyncMock(return_value=[]),
+    )
+    monkeypatch.setattr(
+        rag.Path,
+        "read_text",
+        Mock(return_value="Промпт"),
+    )
+    monkeypatch.setattr(
+        rag.client.chat.completions,
+        "create",
+        create_mock,
+    )
+
+    result = await rag.answer("Создай заявку", user_id=1)
+
+    assert result == {
+        "answer": (
+            "Заявка создана: 2026-11-20. "
+            "Статус: ожидает рассмотрения."
+            "\n\n"
+            "Не удалось завершить обработку всего сообщения. "
+            "Проверь актуальный список заявок."
+        ),
+        "sources": [],
+    }
+
+
+@pytest.mark.asyncio
+async def test_answer_reraises_llm_error_when_no_operation_was_performed(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        rag,
+        "TOOLS",
+        [{"function": {"name": "test_tool"}}],
+    )
+    monkeypatch.setattr(
+        rag,
+        "retrieve",
+        AsyncMock(return_value=[]),
+    )
+    monkeypatch.setattr(
+        rag.Path,
+        "read_text",
+        Mock(return_value="Промпт"),
+    )
+    monkeypatch.setattr(
+        rag.client.chat.completions,
+        "create",
+        AsyncMock(
+            side_effect=rag.OpenAIError("LLM error"),
+        ),
+    )
+
+    with pytest.raises(rag.OpenAIError, match="LLM error"):
+        await rag.answer("Вопрос", user_id=1)
+
+
+# ---------------------------------------------------------------------
+# answer: ограничение количества вызовов инструментов
+# ---------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_answer_limits_tool_calls_to_six_iterations(monkeypatch):
+    tool_calls = [
+        SimpleNamespace(
+            id=f"call_{i}",
+            function=SimpleNamespace(
+                name="test_tool",
+                arguments="{}",
+            ),
+        )
+        for i in range(6)
+    ]
+
+    selections = []
+
+    for tool_call in tool_calls:
+        message = SimpleNamespace(
+            tool_calls=[tool_call],
+            model_dump=Mock(return_value={
+                "role": "assistant",
+                "tool_calls": [],
+            }),
+        )
+        selections.append(make_selection(message))
+
+    create_mock = AsyncMock(side_effect=selections)
+    execute_mock = AsyncMock(return_value={"ok": True})
+
+    monkeypatch.setattr(
+        rag,
+        "TOOLS",
+        [{"function": {"name": "test_tool"}}],
+    )
+    monkeypatch.setattr(rag, "execute_tool", execute_mock)
+    monkeypatch.setattr(
+        rag,
+        "retrieve",
+        AsyncMock(return_value=[]),
+    )
+    monkeypatch.setattr(
+        rag.Path,
+        "read_text",
+        Mock(return_value="Промпт"),
+    )
+    monkeypatch.setattr(
+        rag.client.chat.completions,
+        "create",
+        create_mock,
+    )
+    monkeypatch.setattr(
+        rag.client.beta.chat.completions,
+        "parse",
+        AsyncMock(
+            return_value=make_parse_response(
+                make_parsed("Ответ после инструментов")
+            )
+        ),
+    )
+
+    result = await rag.answer("Выполни действия", user_id=1)
+
+    assert result["answer"] == "Ответ после инструментов"
+    assert create_mock.await_count == 6
+    assert execute_mock.await_count == 6

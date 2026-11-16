@@ -10,6 +10,7 @@ from src.seed_data import seed_demo_data
 from src.handlers.websocket import router as websocket_router
 from src.handlers.checklists import router as checklists_router
 from src.handlers.users import router as users_router
+from src.handlers.curator import router as curator_router
 
 import logging
 
@@ -75,3 +76,6 @@ app.include_router(checklists_router)
 
 # Загружаем пользователей через HTTP
 app.include_router(users_router)
+
+# Загружаем инсормацию для кураторов через HTTP
+app.include_router(curator_router)

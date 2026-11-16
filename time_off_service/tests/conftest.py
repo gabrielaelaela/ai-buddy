@@ -1,13 +1,18 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from time_off_service.src.database import get_session
-from time_off_service.src.main import app
-from time_off_service.src.models import Base
-from time_off_service.src.seed_users import read_users, seed_users
+from src.database import get_session
+from src.main import app
+from src.models import Base
+from src.seed_users import read_users, seed_users
 
 
 class AsyncSessionAdapter:
@@ -21,6 +26,9 @@ class AsyncSessionAdapter:
 
     async def scalar(self, *args, **kwargs):
         return self.sync.scalar(*args, **kwargs)
+    
+    async def execute(self, *args, **kwargs):
+        return self.sync.execute(*args, **kwargs)
 
     async def scalars(self, *args, **kwargs):
         return self.sync.scalars(*args, **kwargs)

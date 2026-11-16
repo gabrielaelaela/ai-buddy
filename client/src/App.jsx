@@ -7,12 +7,16 @@ import Header from "./components/header/GlobalHeader";
 import ContentHeader from "./components/header/ContentHeader";
 import Chat from "./components/chat/Chat";
 import Workspace from "./components/workspace/Workspace";
+import CuratorDashboard from "./components/curator/CuratorDashboard";
 import { WebSocketClient } from "./services/websocket";
 
 function App() {
   const [messages, setMessages] = useState([]);
   const [employee, setEmployee] = useState(null);
   const [selectedUserId, setSelectedUserId] = useState(null);
+  const [selectedUserRole, setSelectedUserRole] = useState(null)
+
+  const isCurator = selectedUserRole?.includes("Куратор");
 
   const [isWaiting, setWaiting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState("disconnected");
@@ -21,7 +25,7 @@ function App() {
 
   // Подключаем WebSocket после выбора пользователя
   useEffect(() => {
-    if (!selectedUserId) return;
+    if (!selectedUserId || isCurator) return;
 
     const client = new WebSocketClient();
     socketRef.current = client;
@@ -72,7 +76,7 @@ function App() {
       client.close();
       socketRef.current = null;
     };
-  }, [selectedUserId]);
+  }, [selectedUserId, isCurator]);
 
   // Отправка сообщения
   function sendHandler(message) {
@@ -109,6 +113,7 @@ function App() {
     setWaiting(false);
     setConnectionStatus("connecting");
     setSelectedUserId(user.user_id);
+    setSelectedUserRole(user.role);
   }
 
   function handleLogout() {
@@ -130,19 +135,25 @@ function App() {
         <>
           <Header employee={employee} onLogout={handleLogout} />
 
-          <main className="app-main">
-            <ContentHeader employee={employee} />
+          <main className={`app-main ${isCurator ? "app-main-curator" : ""}`}>
+            {isCurator ? (
+              <CuratorDashboard curator={employee} />
+            ) : (
+              <>
+                <ContentHeader employee={employee} />
 
-            <div className="app-content">
-              <Workspace userId={selectedUserId} />
+                <div className="app-content">
+                  <Workspace userId={selectedUserId} />
 
-              <Chat
-                messages={messages}
-                onSend={sendHandler}
-                isWaiting={isWaiting}
-                connectionStatus={connectionStatus}
-              />
-            </div>
+                  <Chat
+                    messages={messages}
+                    onSend={sendHandler}
+                    isWaiting={isWaiting}
+                    connectionStatus={connectionStatus}
+                  />
+                </div>
+              </>
+            )}
           </main>
         </>
       )}

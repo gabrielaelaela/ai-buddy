@@ -111,66 +111,6 @@ async def test_get_users_returns_curator(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_get_users_returns_intern_and_curator(monkeypatch):
-    """Возвращает пользователя с обеими ролями."""
-    user = make_user(1, "Иван Иванов", buddy_id=2)
-
-    session = MagicMock()
-    session.scalars = AsyncMock(side_effect=[[user], [1, 2]])
-
-    monkeypatch.setattr(
-        handler,
-        "session_factory",
-        FakeSessionFactory(session),
-    )
-
-    result = await handler.get_users()
-
-    assert result == [
-        {
-            "user_id": 1,
-            "name": "Иван Иванов",
-            "position": "Разработчик",
-            "role": "Стажёр / Куратор",
-        }
-    ]
-
-
-@pytest.mark.asyncio
-async def test_get_users_returns_multiple_users(monkeypatch):
-    """Возвращает нескольких пользователей с правильными ролями."""
-    users = [
-        make_user(1, "Анна", buddy_id=3),
-        make_user(2, "Борис"),
-        make_user(3, "Виктор", buddy_id=1),
-    ]
-
-    session = MagicMock()
-    session.scalars = AsyncMock(side_effect=[users, [1, 3]])
-
-    monkeypatch.setattr(
-        handler,
-        "session_factory",
-        FakeSessionFactory(session),
-    )
-
-    result = await handler.get_users()
-
-    assert len(result) == 3
-    assert [user["name"] for user in result] == [
-        "Анна",
-        "Борис",
-        "Виктор",
-    ]
-
-    assert [user["role"] for user in result] == [
-        "Стажёр / Куратор",
-        "Куратор",
-        "Стажёр / Куратор",
-    ]
-
-
-@pytest.mark.asyncio
 async def test_get_users_builds_queries(monkeypatch):
     """Проверяет SQL-запросы для получения пользователей и кураторов."""
     session = MagicMock()

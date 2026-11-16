@@ -1,0 +1,682 @@
+.curator-page {
+    /* Палитра общая с интерфейсом стажёра */
+    --cur-text: #14161a;
+    --cur-muted: #84878a;
+    --cur-muted-2: #888888;
+    --cur-border: #dfe5ec;
+    --cur-accent: #009cf7;
+    --cur-accent-text: #007bc7;
+    --cur-accent-soft: #eaf6ff;
+    --cur-hover: #f5f5f5;
+    --cur-track: #eaeaea;
+    --cur-surface: #f3f5f8;
+    --cur-success: #22a06b;
+
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 100%;
+    height: auto;
+    overflow: visible;
+    padding: 0 0 24px;
+    color: var(--cur-text);
+}
+
+/* Заголовок страницы — как ContentHeader */
+
+.curator-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 64px;
+    margin: 0 0 20px;
+}
+
+.curator-page-heading h2 {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 600;
+    color: var(--cur-text);
+}
+
+.curator-page-heading p {
+    margin: 8px 0 0;
+    color: var(--cur-muted);
+    font-size: small;
+}
+
+.curator-refresh,
+.curator-empty button {
+    flex-shrink: 0;
+    border: 1px solid var(--cur-border);
+    border-radius: 8px;
+    background: #fff;
+    padding: 9px 13px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.2s ease;
+}
+
+.curator-refresh:hover,
+.curator-empty button:hover {
+    border-color: var(--cur-accent);
+    background: #f3f8fc;
+    color: var(--cur-accent-text);
+}
+
+/* Карточки статистики — как workspace-card */
+
+.curator-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.curator-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--cur-border);
+    border-radius: 12px;
+    background: #fff;
+}
+
+/* Сетка и панели — как .checklist */
+
+.curator-dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.88fr) minmax(380px, 1.35fr);
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.curator-panel {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--cur-border);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.curator-panel-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.curator-panel-title h3 {
+    margin: 0 0 4px;
+    color: var(--cur-text);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+/* Поиск — как поле ввода в чате */
+
+.curator-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 20px;
+    background: #f0f0f0;
+    color: var(--cur-muted-2);
+}
+
+.curator-search img {
+    width: 18px;
+    line-height: 1;
+}
+
+.curator-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #273444;
+    font-size: 14px;
+}
+
+.curator-search input::placeholder {
+    color: #8a9099;
+}
+
+/* Фильтры — как .app-view-tabs */
+
+.curator-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 10px;
+}
+
+.curator-filters button {
+    padding: 9px 13px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #737d87;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.curator-filters button:hover {
+    background: #f3f8fc;
+    color: var(--cur-accent-text);
+}
+
+.curator-filters button.active {
+    background: var(--cur-accent-soft);
+    color: var(--cur-accent-text);
+}
+
+/* Список стажёров — как шаги чек-листа */
+
+.curator-trainee-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+}
+
+/* Строка: сверху аватар, имя и процент, снизу полоса прогресса на всю ширину */
+.curator-trainee-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.curator-trainee-row:hover {
+    background: var(--cur-hover);
+}
+
+/* Выбранный стажёр — как current-step */
+.curator-trainee-row.selected {
+    background: var(--cur-accent-soft);
+}
+
+.curator-trainee-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+/* Аватар стажёра — цвета как у стажёра в шапке и на экране входа */
+
+.curator-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #eeeeff;
+    color: #6266c9;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.curator-trainee-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+/* Пустые состояния и загрузка */
+
+.curator-list-empty,
+.curator-empty-detail,
+.curator-loading {
+    padding: 32px 10px;
+    color: var(--cur-muted-2);
+    font-size: 14px;
+    text-align: center;
+}
+
+.curator-loading h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+/* Профиль выбранного стажёра */
+
+.curator-profile-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 0 18px;
+}
+
+.curator-profile-heading .curator-avatar {
+    width: 48px;
+    height: 48px;
+}
+
+.curator-profile-heading h3 {
+    margin: 0 0 4px;
+    color: var(--cur-text);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+/* Ролевые метки — как workspace-label */
+
+.curator-role-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.curator-role-tags span {
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: #ddf4ff;
+    color: #0969da;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Сводка прогресса — карточка как workspace-card */
+
+.curator-progress-summary {
+    padding: 16px;
+    border: 1px solid var(--cur-border);
+    border-radius: 12px;
+}
+
+.curator-summary-head,
+.curator-checklist-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+/* Чек-листы стажёра */
+
+.curator-checklists-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 20px 0 12px;
+}
+
+.curator-checklists-heading h4 {
+    margin: 0;
+    color: var(--cur-text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.curator-checklist-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: none;
+    overflow: visible;
+}
+
+.curator-checklist {
+    padding: 16px;
+    border: 1px solid var(--cur-border);
+    border-radius: 12px;
+    background: #fff;
+}
+
+/* Заявки на отгулы */
+
+.curator-requests-panel {
+    margin-bottom: 16px;
+}
+
+.curator-request-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.curator-request-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    transition: background 0.2s ease;
+}
+
+.curator-request-row:hover {
+    background: var(--cur-hover);
+}
+
+.curator-request-date {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 44px;
+    border-radius: 8px;
+    background: var(--cur-surface);
+}
+
+.curator-request-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 140px;
+}
+
+/* Статусы — формы как у step-deadline */
+
+.curator-status {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: #f0f0f0;
+    color: #666;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.curator-status.status-pending {
+    background: #fff5e8;
+    color: #a76b1d;
+}
+
+.curator-status.status-approved {
+    background: #e6f6ee;
+    color: #1b7f56;
+}
+
+.curator-status.status-rejected,
+.curator-status.status-cancelled {
+    background: #fceeee;
+    color: #b34d4d;
+}
+
+/* Нет заявок */
+
+.curator-no-requests {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--cur-surface);
+}
+
+/* Предупреждения */
+
+.curator-inline-warning {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #fff7e9;
+    color: #9a641e;
+    font-size: 13px;
+}
+
+.curator-requests-panel .curator-inline-warning {
+    margin: 0 0 12px;
+}
+
+/* Ошибка загрузки */
+
+.curator-empty {
+    padding: 48px 20px;
+    border: 1px solid var(--cur-border);
+    border-radius: 12px;
+    text-align: center;
+}
+
+.curator-empty h3 {
+    margin: 0 0 8px;
+    color: var(--cur-text);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.curator-empty p {
+    margin: 0;
+    color: var(--cur-muted);
+    font-size: 14px;
+}
+
+.curator-empty button {
+    margin-top: 16px;
+}
+
+/* Единая типографика: используется во всём интерфейсе куратора */
+
+.curator-label {
+    gap: 5px;
+    margin: 0;
+}
+
+.curator-name {
+    overflow: hidden;
+    color: var(--cur-text);
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.curator-meta {
+    margin: 0;
+    color: var(--cur-muted);
+    font-size: 12px;
+}
+
+.curator-percent {
+    flex-shrink: 0;
+    color: var(--cur-text);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.curator-percent-lg {
+    font-size: 18px;
+}
+
+.curator-stat-value {
+    color: var(--cur-text);
+    font-size: 25px;
+    line-height: 1.2;
+    font-weight: 600;
+}
+
+.curator-panel-title .curator-meta {
+    display: block;
+}
+
+/* Полоса прогресса — как progress-bar / progress-fill */
+
+.curator-progress {
+    display: block;
+    width: 100%;
+    height: 7px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--cur-track);
+}
+
+.curator-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: 10px;
+    background: var(--cur-accent);
+    transition: width 0.3s ease;
+}
+
+/* Число и пояснение в одной строке */
+.curator-stat-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+}
+
+/* Подпись слева, процент справа — как в workspace-card-header */
+.curator-stat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+}
+
+.curator-stat .curator-progress {
+    margin-top: 8px;
+}
+
+.curator-progress-summary .curator-progress,
+.curator-checklist .curator-progress {
+    margin: 12px 0 10px;
+}
+
+.curator-profile-heading .curator-meta {
+    margin-bottom: 8px;
+}
+
+.curator-count {
+    padding: 2px 9px;
+    border-radius: 20px;
+    background: #f0f0f0;
+    color: #666;
+    font-size: 11px;
+}
+
+.curator-badge {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: #fff5e9;
+    color: #a96a19;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.curator-date-day {
+    color: var(--cur-text);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.curator-date-month {
+    color: var(--cur-muted);
+    font-size: 11px;
+    text-transform: capitalize;
+}
+
+.curator-ok {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--cur-success);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.curator-no-requests .curator-meta {
+    margin-top: 4px;
+}
+
+/* Адаптивность */
+
+@media (max-width: 900px) {
+    .curator-dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .curator-trainee-list {
+        max-height: 260px;
+        overflow-y: auto;
+    }
+
+    .curator-stats {
+        gap: 10px;
+    }
+
+    .curator-request-row {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 600px) {
+    .curator-page-heading {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .curator-page-heading h2 {
+        font-size: 22px;
+    }
+
+    .curator-stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .curator-stat {
+        padding: 12px;
+    }
+
+    .curator-stat:last-child {
+        grid-column: span 2;
+    }
+
+    .curator-panel {
+        padding: 14px;
+    }
+
+    .curator-panel-title {
+        align-items: flex-start;
+    }
+
+    .curator-request-row {
+        gap: 8px;
+    }
+
+    .curator-status {
+        margin-left: auto;
+    }
+}

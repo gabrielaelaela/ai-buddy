@@ -31,3 +31,59 @@
   min-height: 0;
   overflow: hidden;
 }
+
+.app-main-curator {
+  /* Основной скролл находится у контейнера страницы и доходит до правого края окна. */
+  margin-right: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-top: 0;
+  padding-bottom: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: #d0d0d0 transparent;
+}
+
+.app-main-curator::-webkit-scrollbar {
+  width: 7px;
+}
+
+.app-main-curator::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-main-curator::-webkit-scrollbar-thumb {
+  background: #d0d0d0;
+  border-radius: 10px;
+}
+
+.app-view-tabs {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:0 0 18px;
+  padding:0 0 12px;
+  border-bottom:1px solid #e8edf1;
+  flex-shrink:0
+}
+
+.app-view-tabs button {
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#737d87;
+  padding:9px 13px;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .15s,color .15s
+}
+
+.app-view-tabs button:hover {
+  background:#f3f8fc;
+  color:#007bc7
+}
+
+.app-view-tabs button.active {
+  background:#eaf6ff;
+  color:#007bc7
+}
