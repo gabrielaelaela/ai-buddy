@@ -33,22 +33,12 @@ __pycache__/
 venv/
 env/
 
-# Pytest
-.pytest_cache/
-.coverage
-.coverage.*
-htmlcov/
-pytestdebug.log
-
 # Test artifacts
 test-results/
 junit.xml
 
-# Python coverage reports
-coverage.xml
 
 # Vitest
-client/coverage/
 client/.vitest/
 
 # Test results
