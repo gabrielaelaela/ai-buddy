@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1794793538668" clover="3.2.0">
-  <project timestamp="1794793538668" name="All files">
+<coverage generated="1794823523814" clover="3.2.0">
+  <project timestamp="1794823523814" name="All files">
     <metrics statements="287" coveredstatements="287" conditionals="236" coveredconditionals="224" methods="92" coveredmethods="92" elements="615" coveredelements="603" complexity="0" loc="287" ncloc="287" packages="8" files="24" classes="24"/>
     <package name="src">
       <metrics statements="52" coveredstatements="52" conditionals="27" coveredconditionals="25" methods="10" coveredmethods="10"/>
-      <file name="App.css" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\App.css">
+      <file name="App.css" path="C:\Users\1\Desktop\ai-buddy\client\src\App.css">
         <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       </file>
-      <file name="App.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\App.jsx">
+      <file name="App.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\App.jsx">
         <metrics statements="52" coveredstatements="52" conditionals="27" coveredconditionals="25" methods="10" coveredmethods="10"/>
         <line num="14" count="64" type="stmt"/>
         <line num="15" count="64" type="stmt"/>
@@ -65,10 +65,10 @@
     </package>
     <package name="src.components.authorization">
       <metrics statements="19" coveredstatements="19" conditionals="15" coveredconditionals="15" methods="7" coveredmethods="7"/>
-      <file name="Authorization.css" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\authorization\Authorization.css">
+      <file name="Authorization.css" path="C:\Users\1\Desktop\ai-buddy\client\src\components\authorization\Authorization.css">
         <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       </file>
-      <file name="Authorization.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\authorization\Authorization.jsx">
+      <file name="Authorization.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\authorization\Authorization.jsx">
         <metrics statements="19" coveredstatements="19" conditionals="15" coveredconditionals="15" methods="7" coveredmethods="7"/>
         <line num="6" count="4" type="stmt"/>
         <line num="10" count="8" type="stmt"/>
@@ -93,14 +93,14 @@
     </package>
     <package name="src.components.chat">
       <metrics statements="39" coveredstatements="39" conditionals="48" coveredconditionals="46" methods="16" coveredmethods="16"/>
-      <file name="AgentStatus.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\chat\AgentStatus.jsx">
+      <file name="AgentStatus.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\chat\AgentStatus.jsx">
         <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
         <line num="4" count="5" type="stmt"/>
       </file>
-      <file name="Chat.css" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\chat\Chat.css">
+      <file name="Chat.css" path="C:\Users\1\Desktop\ai-buddy\client\src\components\chat\Chat.css">
         <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       </file>
-      <file name="Chat.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\chat\Chat.jsx">
+      <file name="Chat.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\chat\Chat.jsx">
         <metrics statements="6" coveredstatements="6" conditionals="12" coveredconditionals="11" methods="2" coveredmethods="2"/>
         <line num="8" count="30" type="stmt"/>
         <line num="9" count="30" type="stmt"/>
@@ -109,7 +109,7 @@
         <line num="14" count="20" type="cond" truecount="1" falsecount="1"/>
         <line num="17" count="30" type="stmt"/>
       </file>
-      <file name="ChatInput.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\chat\ChatInput.jsx">
+      <file name="ChatInput.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\chat\ChatInput.jsx">
         <metrics statements="25" coveredstatements="25" conditionals="14" coveredconditionals="13" methods="8" coveredmethods="8"/>
         <line num="7" count="44" type="stmt"/>
         <line num="9" count="44" type="stmt"/>
@@ -137,7 +137,7 @@
         <line num="53" count="1" type="stmt"/>
         <line num="54" count="1" type="stmt"/>
       </file>
-      <file name="MessageList.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\chat\MessageList.jsx">
+      <file name="MessageList.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\chat\MessageList.jsx">
         <metrics statements="7" coveredstatements="7" conditionals="22" coveredconditionals="22" methods="5" coveredmethods="5"/>
         <line num="8" count="17" type="cond" truecount="2" falsecount="0"/>
         <line num="12" count="16" type="stmt"/>
@@ -150,10 +150,10 @@
     </package>
     <package name="src.components.curator">
       <metrics statements="58" coveredstatements="58" conditionals="69" coveredconditionals="62" methods="25" coveredmethods="25"/>
-      <file name="CuratorDashboard.css" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\curator\CuratorDashboard.css">
+      <file name="CuratorDashboard.css" path="C:\Users\1\Desktop\ai-buddy\client\src\components\curator\CuratorDashboard.css">
         <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       </file>
-      <file name="CuratorDashboard.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\curator\CuratorDashboard.jsx">
+      <file name="CuratorDashboard.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\curator\CuratorDashboard.jsx">
         <metrics statements="58" coveredstatements="58" conditionals="69" coveredconditionals="62" methods="25" coveredmethods="25"/>
         <line num="4" count="2" type="stmt"/>
         <line num="6" count="2" type="stmt"/>
@@ -217,18 +217,18 @@
     </package>
     <package name="src.components.header">
       <metrics statements="6" coveredstatements="6" conditionals="10" coveredconditionals="10" methods="4" coveredmethods="4"/>
-      <file name="ContentHeader.css" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\header\ContentHeader.css">
+      <file name="ContentHeader.css" path="C:\Users\1\Desktop\ai-buddy\client\src\components\header\ContentHeader.css">
         <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       </file>
-      <file name="ContentHeader.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\header\ContentHeader.jsx">
+      <file name="ContentHeader.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\header\ContentHeader.jsx">
         <metrics statements="2" coveredstatements="2" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
         <line num="5" count="8" type="stmt"/>
         <line num="6" count="8" type="stmt"/>
       </file>
-      <file name="GlobalHeader.css" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\header\GlobalHeader.css">
+      <file name="GlobalHeader.css" path="C:\Users\1\Desktop\ai-buddy\client\src\components\header\GlobalHeader.css">
         <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       </file>
-      <file name="GlobalHeader.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\header\GlobalHeader.jsx">
+      <file name="GlobalHeader.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\header\GlobalHeader.jsx">
         <metrics statements="4" coveredstatements="4" conditionals="8" coveredconditionals="8" methods="3" coveredmethods="3"/>
         <line num="5" count="12" type="stmt"/>
         <line num="9" count="23" type="stmt"/>
@@ -238,22 +238,22 @@
     </package>
     <package name="src.components.sidebar">
       <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
-      <file name="Sidebar.css" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\sidebar\Sidebar.css">
+      <file name="Sidebar.css" path="C:\Users\1\Desktop\ai-buddy\client\src\components\sidebar\Sidebar.css">
         <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       </file>
-      <file name="Sidebar.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\sidebar\Sidebar.jsx">
+      <file name="Sidebar.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\sidebar\Sidebar.jsx">
         <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
         <line num="4" count="3" type="stmt"/>
       </file>
     </package>
     <package name="src.components.workspace">
       <metrics statements="53" coveredstatements="53" conditionals="47" coveredconditionals="47" methods="18" coveredmethods="18"/>
-      <file name="CardHeader.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\workspace\CardHeader.jsx">
+      <file name="CardHeader.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\workspace\CardHeader.jsx">
         <metrics statements="2" coveredstatements="2" conditionals="2" coveredconditionals="2" methods="2" coveredmethods="2"/>
         <line num="5" count="9" type="stmt"/>
         <line num="8" count="1" type="stmt"/>
       </file>
-      <file name="Checklist.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\workspace\Checklist.jsx">
+      <file name="Checklist.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\workspace\Checklist.jsx">
         <metrics statements="10" coveredstatements="10" conditionals="24" coveredconditionals="24" methods="7" coveredmethods="7"/>
         <line num="5" count="64" type="stmt"/>
         <line num="9" count="24" type="stmt"/>
@@ -266,10 +266,10 @@
         <line num="80" count="4" type="stmt"/>
         <line num="81" count="4" type="cond" truecount="2" falsecount="0"/>
       </file>
-      <file name="Workspace.css" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\workspace\Workspace.css">
+      <file name="Workspace.css" path="C:\Users\1\Desktop\ai-buddy\client\src\components\workspace\Workspace.css">
         <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       </file>
-      <file name="Workspace.jsx" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\components\workspace\Workspace.jsx">
+      <file name="Workspace.jsx" path="C:\Users\1\Desktop\ai-buddy\client\src\components\workspace\Workspace.jsx">
         <metrics statements="41" coveredstatements="41" conditionals="21" coveredconditionals="21" methods="9" coveredmethods="9"/>
         <line num="9" count="62" type="stmt"/>
         <line num="10" count="62" type="stmt"/>
@@ -316,7 +316,7 @@
     </package>
     <package name="src.services">
       <metrics statements="59" coveredstatements="59" conditionals="20" coveredconditionals="19" methods="11" coveredmethods="11"/>
-      <file name="chat.js" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\services\chat.js">
+      <file name="chat.js" path="C:\Users\1\Desktop\ai-buddy\client\src\services\chat.js">
         <metrics statements="6" coveredstatements="6" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
         <line num="2" count="1" type="stmt"/>
         <line num="5" count="10" type="stmt"/>
@@ -325,7 +325,7 @@
         <line num="17" count="6" type="stmt"/>
         <line num="19" count="5" type="stmt"/>
       </file>
-      <file name="checklists.js" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\services\checklists.js">
+      <file name="checklists.js" path="C:\Users\1\Desktop\ai-buddy\client\src\services\checklists.js">
         <metrics statements="14" coveredstatements="14" conditionals="4" coveredconditionals="4" methods="2" coveredmethods="2"/>
         <line num="2" count="1" type="stmt"/>
         <line num="3" count="1" type="stmt"/>
@@ -342,7 +342,7 @@
         <line num="29" count="2" type="stmt"/>
         <line num="32" count="6" type="stmt"/>
       </file>
-      <file name="websocket.js" path="C:\Users\tsyku\Desktop\ai-buddy\client\src\services\websocket.js">
+      <file name="websocket.js" path="C:\Users\1\Desktop\ai-buddy\client\src\services\websocket.js">
         <metrics statements="39" coveredstatements="39" conditionals="14" coveredconditionals="13" methods="8" coveredmethods="8"/>
         <line num="2" count="1" type="cond" truecount="1" falsecount="1"/>
         <line num="3" count="1" type="stmt"/>

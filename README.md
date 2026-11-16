@@ -7,7 +7,6 @@ AI-buddy — ассистент для адаптации новых сотру�
 | Что | Где |
 |---|---|
 | Репозиторий | https://github.com/gabrielaelaela/ai-buddy |
-| Продуктовая презентация (PDF) | ⚠ ВСТАВИТЬ: путь к файлу в репозитории или ссылка |
 | Видеодемонстрация | https://disk.yandex.kz/i/KWxvbVD6rZsONg |
 | SDD-спецификации | [Спецификация AI-buddy](docs/specs/SDD.md) |
 | Отчёты о покрытии | `server/reports/coverage/`, `time_off_service/reports/coverage/`, `client/coverage/` (см. раздел [Тесты и покрытие](#тесты-и-покрытие)) |
@@ -78,19 +77,37 @@ docker compose up --build -d
 
 ```text
 ai-buddy/
-├── client/              # React + Vite, тесты Vitest
-├── server/              # FastAPI, агент, RAG, миграции Alembic, тесты pytest
+├── client/
+│   ├── coverage/
+│   ├── public/
+│   ├── src/
+│   ├── tests/
+│   ├── package.json
+│   └── package-lock.json
+│
+├── server/
 │   ├── src/
 │   ├── data/
-│   │   ├── seed/        # демо-пользователи и чек-листы
-│   │   ├── knowledge/   # материалы для RAG
-│   │   ├── evaluation/  # эталонные вопросы для проверки RAG
-│   │   └── access_requests.json  # данные mock-сервиса доступов
 │   ├── migrations/
-│   └── tests/
-├── time_off_service/    # сервис отгулов, свои тесты
+│   ├── reports/
+│   ├── tests/
+│   └── requirements.txt
+│
+├── time_off_service/
+│   ├── data/
+│   ├── reports/
+│   ├── src/
+│   ├── tests/
+│   ├── requirements.txt
+│   └── requirements-dev.txt
+│
+├── docs/
+│   └── specs/
+│
 ├── docker-compose.yml
 ├── .env.example
+├── .gitignore
+├── run_tests.ps1
 └── README.md
 ```
 
@@ -247,59 +264,76 @@ docker compose exec server python -m src.agent.build_index
 
 ## Тесты и покрытие
 
-Тестам не нужен запущенный PostgreSQL, но нужен файл `.env` в корне репозитория (см. шаг 2 запуска): сервер читает из него переменные при импорте.
+Необходимы Python 3.11+ и Node.js 22+.
+Тестам не нужен запущенный PostgreSQL, но нужен файл .env в корне репозитория (см. шаг 2 запуска): сервер читает из него переменные при импорте.
 
-### Backend: server
+### Установка зависимостей
 
-```bash
-cd server
-python -m venv .venv
-source .venv/bin/activate           # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-pytest --cov=src --cov-report=term-missing --cov-report=html:reports/coverage -q
-```
+Для Python-сервисов используются отдельные виртуальные окружения.
 
-HTML-отчёт покрытия: `server/reports/coverage/index.html`.
-HTML-отчёт прохождения тестов: `server/reports/test-report.html`.
-
-### Backend: сервис отгулов
-
-```bash
-cd time_off_service
-python -m venv .venv
-source .venv/bin/activate           # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-pytest --cov=src --cov-report=term-missing --cov-report=html:reports/coverage -q
-```
-
-HTML-отчёт покрытия: `time_off_service/reports/coverage/index.html`.
-HTML-отчёт прохождения тестов: `time_off_service/reports/test-report.html`.
-
-### Frontend
-
-```bash
-cd client
-npm install
-npm run test:coverage
-```
-
-HTML-отчёт: `client/coverage/index.html`.
-
-### Все тесты одной командой (Windows PowerShell)
+**Server:**
 
 ```powershell
-./run_tests.ps1
+py -3.11 -m venv server/.venv
+
+.\server\.venv\Scripts\python.exe -m pip install -r server/requirements.txt
+.\server\.venv\Scripts\python.exe -m pip install pytest pytest-asyncio pytest-cov
 ```
+
+**Time Off Service:**
+
+```powershell
+py -3.11 -m venv time_off_service/.venv
+
+.\time_off_service\.venv\Scripts\python.exe -m pip install -r time_off_service/requirements-dev.txt
+.\time_off_service\.venv\Scripts\python.exe -m pip install pytest-cov
+```
+
+**Frontend:**
+
+```powershell
+cd client
+npm ci
+cd ..
+```
+
+### Запуск всех тестов
+
+Из корневой папки проекта выполните:
+
+```powershell
+.\run_tests.ps1
+```
+
+Скрипт последовательно запускает:
+
+1. Backend (server) — pytest с измерением покрытия.
+2. Time Off Service — pytest с измерением покрытия.
+3. Frontend (client) — Vitest с измерением покрытия.
+
+Результаты каждого набора тестов выводятся в консоль. После завершения отображается общий статус выполнения.
+
+### Отчёты о покрытии
+
+HTML-отчёты формируются автоматически:
+
+| Компонент | Инструмент | Расположение отчёта |
+|---|---|---|
+| Server | pytest-cov | `server/reports/coverage/index.html` |
+| Time Off Service | pytest-cov | `time_off_service/reports/coverage/index.html` |
+| Client | Vitest / V8 | `client/coverage/index.html` |
+
+Для просмотра отчёта откройте соответствующий `index.html` в браузере.
 
 ### Результаты покрытия
 
 Требование трека — покрытие кода более 80%.
 
-| Часть | Тестов | Покрытие | Отчёт |
-|---|---|---|---|
-| server | 470 | 99% | `server/htmlcov/index.html` |
-| time_off_service | 25 | 98% | `time_off_service/htmlcov/index.html` |
-| client | 251 | Statements 99,68%, Branches 94,91%, Functions 100%, Lines 100% | `client/coverage/index.html` |
+| Часть | Тестов | Покрытие |
+|---|---:|---:|
+| Server | 470 | 99% |
+| Time Off Service | 25 | 98% |
+| Client | 251 | Statements 99,68%, Branches 94,91%, Functions 100%, Lines 100% |
 
 ## SDD-спецификации
 
