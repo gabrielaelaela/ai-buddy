@@ -358,6 +358,50 @@ docker compose restart         # перезапуск
 | Порт занят | Измените `POSTGRES_PORT` или `TIME_OFF_POSTGRES_PORT` в `.env`; для 8080, 8000, 8001 освободите порт |
 | Панель куратора пишет, что не удалось загрузить заявки на отгул | Проверьте, что запущен `time_off_service` (`docker compose ps`) |
 | Поиск по Habr ничего не находит | Нужен доступ в интернет с хоста; ассистент в этом случае отвечает без статей |
+| docker compose up --build завершается ошибкой npm error Exit handler never called! на этапе RUN npm install | Возможен внутренний сбой npm при сборке Docker-образа. Если в client/Dockerfile используется Alpine-образ Node.js (node:22-alpine или аналогичный), попробуйте заменить его на Debian-based образ, например node:22-bookworm-slim. Затем повторите сборку без кэша (см. инструкцию ниже). Если ошибка сохраняется, проверьте доступность npm registry |
+
+### Ошибка npm при сборке Docker-образа клиента
+
+При сборке frontend-контейнера иногда может возникнуть ошибка:
+
+```text
+npm error Exit handler never called!
+npm error This is an error with npm itself.
+```
+
+Это внутренний сбой npm, который может возникать при установке зависимостей внутри Docker.
+
+Что попробовать:
+
+1. Откройте client/Dockerfile.
+2. Если используется Alpine-образ Node.js, замените базовый образ, например:
+
+   Было:
+   ```dockerfile
+   FROM node:22-alpine
+   ```
+
+   Стало:
+   ```dockerfile
+   FROM node:22-bookworm-slim
+   ```
+
+3. Пересоберите frontend-контейнер без использования кэша:
+
+   ```bash
+   docker compose build client --no-cache
+   ```
+
+4. Если сборка прошла успешно, запустите проект:
+
+   ```bash
+   docker compose up -d
+   ```
+
+Если ошибка сохраняется, проверьте подключение к https://registry.npmjs.org/ и повторите сборку.
+
+Подробнее:
+- [npm/cli — Issue #8974: Exit handler never called in Node.js 22/24 Alpine Docker builds](https://github.com/npm/cli/issues/8974)
 
 ## Ограничения прототипа
 
